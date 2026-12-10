@@ -1,0 +1,201 @@
+# -*- coding: utf-8 -*-
+"""Tiny ComfyUI custom node: trigger phrases for MiniMax-H3 LoRAs.
+
+- TriggerPreset: manual dropdown (kept for fallback/manual use).
+- TriggerAuto: reads enabled LoRAs from every "Power Lora Loader (rgthree)" in the
+  running prompt, outputs their trigger phrases, and reports current/recommended strengths.
+
+Lives entirely in custom_nodes/trigger_preset; does not modify ComfyUI core or other plugins.
+"""
+import json
+import os
+import shutil
+
+_BASE = os.path.dirname(os.path.abspath(__file__))
+_PRESETS_FILE = os.path.join(_BASE, "trigger_presets.json")
+_LOCAL_PRESETS = os.path.join(_BASE, "trigger_presets.local.json")
+_WEB_DIR = os.path.join(_BASE, "web")
+_WEB_JSON = os.path.join(_WEB_DIR, "trigger_presets.json")
+WEB_DIRECTORY = "./web"
+
+
+def _active_presets():
+    """Prefer the gitignored local override; fall back to the generic template."""
+    return _LOCAL_PRESETS if os.path.exists(_LOCAL_PRESETS) else _PRESETS_FILE
+
+
+# The frontend reads a copy served from /extensions/trigger_preset/.
+try:
+    os.makedirs(_WEB_DIR, exist_ok=True)
+    if os.path.exists(_active_presets()):
+        shutil.copyfile(_active_presets(), _WEB_JSON)
+except Exception:
+    pass
+
+_DEFAULT_MANUAL = {
+    "无": "",
+    "示例 - 触发词": "example trigger",
+}
+
+
+def _load():
+    try:
+        with open(_active_presets(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and ("manual" in data or "loras" in data):
+            manual = {str(k): str(v) for k, v in (data.get("manual") or {}).items()}
+            loras = {}
+            for k, v in (data.get("loras") or {}).items():
+                if isinstance(v, dict):
+                    loras[str(k)] = {
+                        "trigger": str(v.get("trigger", "")),
+                        "strength": str(v.get("strength", "")),
+                    }
+                else:
+                    loras[str(k)] = {"trigger": str(v), "strength": ""}
+            return manual or dict(_DEFAULT_MANUAL), loras
+        if isinstance(data, dict) and data:
+            return {str(k): str(v) for k, v in data.items()}, {}
+    except Exception:
+        pass
+    return dict(_DEFAULT_MANUAL), {}
+
+
+def _match_lora(name, loras):
+    """Most specific substring match wins (longer key first)."""
+    if not name:
+        return {}
+    low = name.lower().replace("\\", "/")
+    base = low.rsplit("/", 1)[-1]
+    for key in sorted(loras.keys(), key=len, reverse=True):
+        k = key.lower()
+        if k in low or k in base:
+            return loras[key]
+    return {}
+
+
+def _extract_loras(node):
+    """Read enabled LoRAs from either a stack slot dict or a single lora_name input."""
+    inputs = node.get("inputs") or {}
+    found = []
+    # rgthree Power Lora Loader and similar stack nodes
+    for value in inputs.values():
+        if not isinstance(value, dict) or not value.get("lora"):
+            continue
+        if not value.get("on"):
+            continue
+        try:
+            strength = float(value.get("strength") or 0)
+        except Exception:
+            strength = 0.0
+        if strength:
+            found.append((str(value["lora"]), strength))
+    # core LoraLoader / LoraLoaderModelOnly
+    lora = inputs.get("lora_name")
+    if isinstance(lora, str) and lora and lora.lower() != "none":
+        raw = inputs.get("strength_model", inputs.get("strength", 1))
+        try:
+            strength = float(raw or 0)
+        except Exception:
+            strength = 0.0
+        if strength:
+            found.append((lora, strength))
+    return found
+
+
+class TriggerPreset:
+    @classmethod
+    def INPUT_TYPES(cls):
+        manual, _ = _load()
+        keys = list(manual.keys())
+        return {"required": {"preset": (keys, {"default": keys[0]})}}
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("trigger",)
+    FUNCTION = "get_trigger"
+    CATEGORY = "utils"
+    DESCRIPTION = "手动选择触发词；自动模式请用「触发词（自动跟 LoRA）」。"
+
+    def get_trigger(self, preset):
+        manual, _ = _load()
+        return (manual.get(preset, ""),)
+
+
+class TriggerAuto:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "extra_trigger": ("STRING", {
+                    "default": "",
+                    "multiline": True,
+                    "tooltip": "手动补充触发词；自动匹配不到的 LoRA 可写这里，会追加到输出末尾。",
+                }),
+                "说明": ("STRING", {
+                    "default": "选择 LoRA 后这里实时显示建议强度",
+                    "multiline": True,
+                    "tooltip": "前端会自动更新；不用手改。",
+                }),
+            },
+            "hidden": {"prompt": "PROMPT", "unique_id": "UNIQUE_ID"},
+        }
+
+    RETURN_TYPES = ("STRING", "STRING")
+    RETURN_NAMES = ("trigger", "info")
+    FUNCTION = "run"
+    CATEGORY = "utils"
+    DESCRIPTION = (
+        "自动读取已启用的 LoRA（支持 rgthree Power Lora Loader、"
+        "核心 LoraLoader / LoraLoaderModelOnly），输出对应触发词；"
+        "多选 LoRA 会输出多个触发词。节点内的「说明」框会实时显示当前/建议强度。"
+    )
+
+    def run(self, extra_trigger="", prompt=None, unique_id=None, **kwargs):
+        _, loras = _load()
+        found = []
+        seen = set()
+        if isinstance(prompt, dict):
+            for node in prompt.values():
+                if not isinstance(node, dict):
+                    continue
+                for lname, strength in _extract_loras(node):
+                    if not lname or lname.lower() in seen:
+                        continue
+                    seen.add(lname.lower())
+                    found.append((lname, strength, _match_lora(lname, loras)))
+
+        triggers = []
+        for _, _, entry in found:
+            trig = (entry or {}).get("trigger", "").strip()
+            if trig and trig not in triggers:
+                triggers.append(trig)
+        extra = (extra_trigger or "").strip()
+        if extra:
+            triggers.append(extra)
+
+        if not found:
+            info = (
+                "未检测到启用的 LoRA。\n"
+                "在「风格 LoRA（多选）」里打开开关，这里会自动显示触发词和强度。"
+            )
+        else:
+            lines = ["已启用 LoRA（自动读取）："]
+            for lname, strength, entry in found:
+                trig = (entry or {}).get("trigger", "").strip()
+                hint = (entry or {}).get("strength", "").strip()
+                lines.append(f"- {os.path.basename(lname)}")
+                lines.append(f"  当前强度 {strength:g} | 建议 {hint or '未收录'}")
+                lines.append(f"  触发词: {trig or '无'}")
+            info = "\n".join(lines)
+
+        return (", ".join(triggers), info)
+
+
+NODE_CLASS_MAPPINGS = {
+    "TriggerPreset": TriggerPreset,
+    "TriggerAuto": TriggerAuto,
+}
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "TriggerPreset": "触发词预设（手动下拉）",
+    "TriggerAuto": "触发词（自动跟 LoRA）",
+}

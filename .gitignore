@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Models / large assets (must stay out of git)
+models/
+_archive/
+_trash/
+output/
+temp/
+input/
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+*.pth
+*.mp4
+*.webm
+*.mov
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# Local-only preset data
+custom_nodes/trigger_preset/trigger_presets.local.json
+custom_nodes/trigger_preset/web/trigger_presets.json
+
+# Local workflow/index snapshots
+workflows/
+docs/
+
+# Local backups
+_backup/

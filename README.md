@@ -1,0 +1,64 @@
+# ComfyUI TriggerPreset
+
+中文说明：[README.zh-CN.md](README.zh-CN.md)
+
+A small ComfyUI custom node that reads enabled LoRAs and outputs their trigger words, with a live strength hint inside the node.
+
+This repository contains the plugin code and a generic template only. Local mappings and workflows stay local.
+
+## Contents
+
+```
+custom_nodes/trigger_preset/
+  ├─ __init__.py              # TriggerAuto / TriggerPreset
+  ├─ trigger_presets.json     # generic template (safe to commit)
+  ├─ README.md                # development notes
+  └─ web/trigger_auto.js      # live "说明" widget
+```
+
+## Install
+
+1. Copy `custom_nodes/trigger_preset` into `ComfyUI/custom_nodes/`.
+2. Restart ComfyUI.
+3. Hard-refresh the browser (`Ctrl + F5`).
+
+## How it works
+
+- `TriggerAuto` scans the running prompt for enabled LoRAs:
+  - rgthree `Power Lora Loader (rgthree)` slot objects;
+  - core `LoraLoader` / `LoraLoaderModelOnly` (`lora_name` + `strength_model`);
+  - other nodes exposing the same fields.
+- It looks up each LoRA filename in `trigger_presets.json` (or the local override) and outputs matching trigger words.
+- The frontend updates the node's `说明` widget every 500 ms, before queueing.
+
+## Local data (not committed)
+
+Create this file next to the plugin if you want real mappings:
+
+```
+custom_nodes/trigger_preset/trigger_presets.local.json
+```
+
+It is ignored by Git and takes priority over the generic `trigger_presets.json`. Shape:
+
+```json
+{
+  "manual": {
+    "none": "",
+    "example": "example trigger"
+  },
+  "loras": {
+    "example_lora_key": {
+      "trigger": "example trigger",
+      "strength": "0.4-0.6"
+    }
+  }
+}
+```
+
+`web/trigger_presets.json` is generated automatically from the active file at startup; it is also ignored.
+
+## Notes
+
+- No model weights, no `models/`, no `_archive/`, no `_trash/`, no generated videos.
+- Local overrides and workflows are not committed; keep them out of the repository.
