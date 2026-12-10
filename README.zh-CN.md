@@ -4,6 +4,29 @@
 
 本仓库只包含插件代码和通用模板；本地映射和工作流保留在本地。
 
+## 快速开始（5 步）
+
+1. **放插件**：把 `custom_nodes/trigger_preset` 复制到 `ComfyUI/custom_nodes/`。
+2. **重启**：重启 ComfyUI，浏览器按 `Ctrl + F5`。
+3. **建本地映射**：在插件目录里复制 `trigger_presets.local.example.json` → `trigger_presets.local.json`。
+4. **改映射**：把示例换成你的 LoRA 关键字、触发词、建议强度：
+
+   ```json
+   {
+     "manual": { "无": "" },
+     "loras": {
+       "你的LoRA文件名关键字": {
+         "trigger": "你的触发词",
+         "strength": "0.4–0.6"
+       }
+     }
+   }
+   ```
+
+5. **接工作流**：添加节点 `触发词（自动跟 LoRA）`，把 `trigger` 接到 prompt 拼接节点；打开 LoRA，节点里的 `说明` 会实时显示触发词和强度。
+
+> `trigger_presets.json` 只是模板；`trigger_presets.local.json` 才是你的真实映射，Git 不会上传。
+
 ## 目录
 
 ```

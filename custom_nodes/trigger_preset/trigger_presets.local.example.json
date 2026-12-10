@@ -1,0 +1,12 @@
+{
+  "manual": {
+    "无": "",
+    "示例 - 触发词": "example trigger"
+  },
+  "loras": {
+    "示例LoRA关键字": {
+      "trigger": "example trigger",
+      "strength": "0.4–0.6"
+    }
+  }
+}

@@ -6,6 +6,29 @@ A small ComfyUI custom node that reads enabled LoRAs and outputs their trigger w
 
 This repository contains the plugin code and a generic template only. Local mappings and workflows stay local.
 
+## Quick start (5 steps)
+
+1. **Copy the plugin** into `ComfyUI/custom_nodes/trigger_preset/`.
+2. **Restart ComfyUI** and hard-refresh the browser (`Ctrl + F5`).
+3. **Create the local mapping**: copy `trigger_presets.local.example.json` to `trigger_presets.local.json`.
+4. **Edit the mapping** with your LoRA keyword, trigger phrase, and suggested strength:
+
+   ```json
+   {
+     "manual": { "none": "" },
+     "loras": {
+       "your_lora_filename_key": {
+         "trigger": "your trigger phrase",
+         "strength": "0.4-0.6"
+       }
+     }
+   }
+   ```
+
+5. **Wire it up**: add `触发词（自动跟 LoRA）`, connect `trigger` to your prompt-concatenation node, enable a LoRA, and check the `说明` widget.
+
+> `trigger_presets.json` is only a template; `trigger_presets.local.json` is your real mapping and is never committed.
+
 ## Contents
 
 ```
