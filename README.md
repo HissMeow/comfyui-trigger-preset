@@ -25,7 +25,7 @@ This repository contains the plugin code and a generic template only. Local mapp
    }
    ```
 
-5. **Wire it up**: add `触发词（自动跟 LoRA）`, connect `trigger` to your prompt-concatenation node, enable a LoRA, and check the `说明` widget.
+5. **Wire it up**: add the `触发词（自动跟 LoRA）` node (Trigger words, auto-follow LoRA), connect its `trigger` output to a prompt-concatenation node (for example `StringConcatenate`), enable a LoRA, and check the `说明` (Info) widget.
 
 > `trigger_presets.json` is only a template; `trigger_presets.local.json` is your real mapping and is never committed.
 
