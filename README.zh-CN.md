@@ -27,6 +27,21 @@
 
 > `trigger_presets.json` 只是模板；`trigger_presets.local.json` 才是你的真实映射，Git 不会上传。
 
+## 可视化编辑
+
+重启 ComfyUI 后：
+
+- 在 `TriggerAuto` 节点底部点 **「编辑触发词映射」**；
+- 或直接打开 `http://127.0.0.1:8188/trigger_preset/editor`。
+
+页面会列出当前映射和本地 LoRA 文件：
+
+1. 选一个 LoRA，点「添加 LoRA」；
+2. 填触发词和建议强度；
+3. 点「保存」。
+
+保存后刷新 ComfyUI 页面（`Ctrl + F5`）即可生效。编辑器只写 `trigger_presets.local.json`，不会上传。
+
 ## 目录
 
 ```

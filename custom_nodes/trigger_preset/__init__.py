@@ -199,3 +199,82 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "TriggerPreset": "触发词预设（手动下拉）",
     "TriggerAuto": "触发词（自动跟 LoRA）",
 }
+
+
+def _list_loras():
+    try:
+        import folder_paths
+        return list(folder_paths.get_filename_list("loras"))
+    except Exception:
+        return []
+
+
+def _best_match_file(key, files):
+    low = str(key).lower().replace("\\", "/")
+    best = ""
+    for name in files:
+        if low in name.lower().replace("\\", "/"):
+            if not best or len(name) < len(best):
+                best = name
+    return best
+
+
+def _save_mapping(loras):
+    manual, _ = _load()
+    clean = {}
+    for key, value in (loras or {}).items():
+        k = str(key).strip()
+        if not k:
+            continue
+        if isinstance(value, dict):
+            trigger = str(value.get("trigger", "")).strip()
+            strength = str(value.get("strength", "")).strip()
+        else:
+            trigger, strength = str(value).strip(), ""
+        clean[k] = {"trigger": trigger, "strength": strength}
+    data = {"manual": manual, "loras": clean}
+    with open(_LOCAL_PRESETS, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    shutil.copyfile(_LOCAL_PRESETS, _WEB_JSON)
+    return len(clean)
+
+
+def _register_routes():
+    try:
+        from aiohttp import web
+        from server import PromptServer
+        routes = PromptServer.instance.routes
+
+        @routes.get("/trigger_preset/editor")
+        async def editor_page(request):
+            return web.FileResponse(os.path.join(_WEB_DIR, "editor.html"))
+
+        @routes.get("/trigger_preset/api/data")
+        async def editor_data(request):
+            _, loras = _load()
+            files = _list_loras()
+            entries = []
+            for key in sorted(loras.keys()):
+                value = loras[key] or {}
+                entries.append({
+                    "key": key,
+                    "trigger": value.get("trigger", ""),
+                    "strength": value.get("strength", ""),
+                    "match": _best_match_file(key, files),
+                })
+            return web.json_response({"entries": entries, "files": files})
+
+        @routes.post("/trigger_preset/api/save")
+        async def editor_save(request):
+            try:
+                payload = await request.json()
+                loras = payload.get("loras") if isinstance(payload, dict) else None
+                count = _save_mapping(loras)
+                return web.json_response({"ok": True, "count": count})
+            except Exception as e:
+                return web.json_response({"ok": False, "error": str(e)}, status=400)
+    except Exception as e:
+        print(f"[TriggerPreset] editor routes not registered: {e}")
+
+
+_register_routes()

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>触发词映射编辑器</title>
+<style>
+  :root {
+    --bg: #1b1d21;
+    --panel: #24272c;
+    --line: #3a3f46;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --accent: #4f9cf9;
+    --danger: #d9534f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .hint { color: var(--muted); margin: 0 0 18px; font-size: 13px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px; margin-bottom: 16px;
+  }
+  select, input {
+    background: #1a1c20; color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 7px 9px; font: inherit;
+  }
+  select { min-width: 280px; max-width: 480px; }
+  button {
+    background: #2f3339; color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 7px 14px; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #08111f; font-weight: 600; }
+  button.delete { color: var(--danger); padding: 5px 9px; }
+  #status { color: var(--muted); font-size: 13px; margin-left: auto; }
+  #status.ok { color: #6fcf97; }
+  #status.err { color: #eb5757; }
+  table {
+    width: 100%; border-collapse: collapse;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td.key { max-width: 340px; word-break: break-all; }
+  td.key code { color: #cfe3ff; font-size: 12px; }
+  .match { color: var(--muted); font-size: 12px; margin-top: 4px; word-break: break-all; }
+  td input { width: 100%; }
+  .empty { color: var(--muted); text-align: center; padding: 28px; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>触发词映射编辑器</h1>
+  <p class="hint">编辑本地映射（trigger_presets.local.json）。不会上传到 Git；保存后刷新 ComfyUI 页面（Ctrl + F5）生效。</p>
+
+  <div class="toolbar">
+    <select id="fileSelect"></select>
+    <button id="addBtn">添加 LoRA</button>
+    <button id="saveBtn" class="primary">保存</button>
+    <span id="status">加载中…</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>LoRA 关键字 / 文件名</th>
+        <th>触发词</th>
+        <th>建议强度</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <p class="note">已有条目的关键字可以直接编辑；新增条目会使用 LoRA 文件名作为关键字。删除后保存即可移除。</p>
+</div>
+
+<script>
+const fileSelect = document.getElementById("fileSelect");
+const rowsEl = document.getElementById("rows");
+const statusEl = document.getElementById("status");
+const addBtn = document.getElementById("addBtn");
+const saveBtn = document.getElementById("saveBtn");
+
+let entries = [];
+let files = [];
+
+function setStatus(text, cls) {
+  statusEl.textContent = text;
+  statusEl.className = cls || "";
+}
+
+function renderFiles() {
+  fileSelect.innerHTML = "";
+  if (!files.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "（没有找到 LoRA 文件）";
+    fileSelect.appendChild(opt);
+    return;
+  }
+  for (const file of files) {
+    const opt = document.createElement("option");
+    opt.value = file;
+    opt.textContent = file;
+    fileSelect.appendChild(opt);
+  }
+}
+
+function renderRows() {
+  rowsEl.innerHTML = "";
+  if (!entries.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 4;
+    td.className = "empty";
+    td.textContent = "还没有条目。上面选一个 LoRA，点「添加 LoRA」。";
+    tr.appendChild(td);
+    rowsEl.appendChild(tr);
+    return;
+  }
+
+  entries.forEach((entry, index) => {
+    const tr = document.createElement("tr");
+
+    const keyTd = document.createElement("td");
+    keyTd.className = "key";
+    const code = document.createElement("code");
+    code.textContent = entry.key;
+    keyTd.appendChild(code);
+    if (entry.match && entry.match !== entry.key) {
+      const match = document.createElement("div");
+      match.className = "match";
+      match.textContent = "匹配: " + entry.match;
+      keyTd.appendChild(match);
+    }
+
+    const trigTd = document.createElement("td");
+    const trigInput = document.createElement("input");
+    trigInput.type = "text";
+    trigInput.value = entry.trigger || "";
+    trigInput.placeholder = "触发词";
+    trigInput.addEventListener("input", () => { entry.trigger = trigInput.value; });
+    trigTd.appendChild(trigInput);
+
+    const strTd = document.createElement("td");
+    const strInput = document.createElement("input");
+    strInput.type = "text";
+    strInput.value = entry.strength || "";
+    strInput.placeholder = "例如 0.4–0.6";
+    strInput.addEventListener("input", () => { entry.strength = strInput.value; });
+    strTd.appendChild(strInput);
+
+    const btnTd = document.createElement("td");
+    const del = document.createElement("button");
+    del.className = "delete";
+    del.textContent = "删除";
+    del.addEventListener("click", () => {
+      entries.splice(index, 1);
+      renderRows();
+    });
+    btnTd.appendChild(del);
+
+    tr.append(keyTd, trigTd, strTd, btnTd);
+    rowsEl.appendChild(tr);
+  });
+}
+
+async function loadData() {
+  try {
+    const resp = await fetch("/trigger_preset/api/data");
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const data = await resp.json();
+    entries = Array.isArray(data.entries) ? data.entries : [];
+    files = Array.isArray(data.files) ? data.files : [];
+    renderFiles();
+    renderRows();
+    setStatus(`已加载 ${entries.length} 条映射`, "");
+  } catch (err) {
+    setStatus("加载失败: " + err.message, "err");
+  }
+}
+
+async function saveData() {
+  saveBtn.disabled = true;
+  setStatus("保存中…", "");
+  try {
+    const loras = {};
+    for (const entry of entries) {
+      const key = String(entry.key || "").trim();
+      if (!key) continue;
+      loras[key] = {
+        trigger: String(entry.trigger || "").trim(),
+        strength: String(entry.strength || "").trim(),
+      };
+    }
+    const resp = await fetch("/trigger_preset/api/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ loras }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.error || ("HTTP " + resp.status));
+    setStatus(`已保存 ${data.count} 条；刷新 ComfyUI 页面（Ctrl + F5）生效`, "ok");
+  } catch (err) {
+    setStatus("保存失败: " + err.message, "err");
+  } finally {
+    saveBtn.disabled = false;
+  }
+}
+
+addBtn.addEventListener("click", () => {
+  const key = fileSelect.value;
+  if (!key) return;
+  if (entries.some((entry) => entry.key === key)) {
+    setStatus("这个 LoRA 已有条目", "err");
+    return;
+  }
+  entries.push({ key, trigger: "", strength: "", match: key });
+  renderRows();
+  setStatus("已添加，填触发词后保存", "");
+});
+
+saveBtn.addEventListener("click", saveData);
+loadData();
+</script>
+</body>
+</html>

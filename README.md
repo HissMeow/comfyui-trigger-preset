@@ -29,6 +29,21 @@ This repository contains the plugin code and a generic template only. Local mapp
 
 > `trigger_presets.json` is only a template; `trigger_presets.local.json` is your real mapping and is never committed.
 
+## Visual editor
+
+After restarting ComfyUI:
+
+- Click **编辑触发词映射** at the bottom of the `TriggerAuto` node;
+- or open `http://127.0.0.1:8188/trigger_preset/editor`.
+
+The page lists current mappings and local LoRA files:
+
+1. Pick a LoRA and click **添加 LoRA**;
+2. Fill the trigger phrase and suggested strength;
+3. Click **保存**.
+
+Refresh the ComfyUI page (`Ctrl + F5`) after saving. The editor only writes `trigger_presets.local.json`.
+
 ## Contents
 
 ```

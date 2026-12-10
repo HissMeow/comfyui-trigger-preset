@@ -125,6 +125,13 @@ app.registerExtension({
     const onNodeCreated = nodeType.prototype.onNodeCreated;
     nodeType.prototype.onNodeCreated = function () {
       const result = onNodeCreated?.apply(this, arguments);
+      if (!this.widgets?.some((widget) => widget.name === "编辑触发词映射")) {
+        this.addWidget("button", "编辑触发词映射", null, () => {
+          window.open("/trigger_preset/editor", "_blank");
+        });
+        this.size[1] = Math.max(this.size[1], this.computeSize()[1]);
+        this.setDirtyCanvas(true, true);
+      }
       updateAll();
       return result;
     };
