@@ -2,6 +2,8 @@
 
 中文说明：[README.zh-CN.md](README.zh-CN.md)
 
+Development log: [DEVLOG.md](DEVLOG.md)
+
 A small ComfyUI custom node that reads enabled LoRAs and outputs their trigger words, with a live strength hint inside the node.
 
 This repository contains the plugin code and a generic template only. Local mappings and workflows stay local.

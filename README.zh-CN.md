@@ -4,6 +4,8 @@
 
 本仓库只包含插件代码和通用模板；本地映射和工作流保留在本地。
 
+开发日志：[DEVLOG.md](DEVLOG.md)
+
 ## 快速开始（5 步）
 
 1. **放插件**：把 `custom_nodes/trigger_preset` 复制到 `ComfyUI/custom_nodes/`。
