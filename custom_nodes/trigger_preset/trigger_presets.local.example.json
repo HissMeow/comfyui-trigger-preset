@@ -5,7 +5,11 @@
   },
   "loras": {
     "示例LoRA关键字": {
-      "trigger": "example trigger",
+      "triggers": [
+        "example trigger A",
+        "example trigger B"
+      ],
+      "selected": [0],
       "strength": "0.4–0.6"
     }
   }

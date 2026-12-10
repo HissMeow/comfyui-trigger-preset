@@ -18,12 +18,15 @@ This repository contains the plugin code and a generic template only. Local mapp
      "manual": { "none": "" },
      "loras": {
        "your_lora_filename_key": {
-         "trigger": "your trigger phrase",
+         "triggers": ["trigger A", "trigger B"],
+         "selected": [0],
          "strength": "0.4-0.6"
        }
      }
    }
    ```
+
+   `selected` contains the variant indexes used for this run: `[0]` uses the first only, `[0, 2]` uses the first and third.
 
 5. **Wire it up**: add the `触发词（自动跟 LoRA）` node (Trigger words, auto-follow LoRA), connect its `trigger` output to a prompt-concatenation node (for example `StringConcatenate`), enable a LoRA, and check the `说明` (Info) widget.
 
@@ -39,8 +42,9 @@ After restarting ComfyUI:
 The page lists current mappings and local LoRA files:
 
 1. Pick a LoRA and click **添加 LoRA**;
-2. Fill the trigger phrase and suggested strength;
-3. Click **保存**.
+2. Click **+ 添加触发词** to add multiple variants;
+3. Check the variant(s) to use for this run (multi-select allowed);
+4. Fill the suggested strength and click **保存**.
 
 Refresh the ComfyUI page (`Ctrl + F5`) after saving. The editor only writes `trigger_presets.local.json`.
 
@@ -87,12 +91,18 @@ It is ignored by Git and takes priority over the generic `trigger_presets.json`.
   },
   "loras": {
     "example_lora_key": {
-      "trigger": "example trigger",
+      "triggers": ["example trigger A", "example trigger B"],
+      "selected": [0],
       "strength": "0.4-0.6"
     }
   }
 }
 ```
+
+- `triggers`: all variants for this LoRA.
+- `selected`: variant indexes used for this run (`[0]` = first only, `[0, 2]` = first and third).
+- `strength`: display-only suggested strength.
+- The older single `trigger` field is still supported and treated as one variant.
 
 `web/trigger_presets.json` is generated automatically from the active file at startup; it is also ignored.
 

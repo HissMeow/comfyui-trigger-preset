@@ -16,12 +16,15 @@
      "manual": { "无": "" },
      "loras": {
        "你的LoRA文件名关键字": {
-         "trigger": "你的触发词",
+         "triggers": ["触发词 A", "触发词 B"],
+         "selected": [0],
          "strength": "0.4–0.6"
        }
      }
    }
    ```
+
+   `selected` 是本次使用的下标：`[0]` 只用第一条，`[0, 2]` 同时用第一和第三条。
 
 5. **接工作流**：添加节点 `触发词（自动跟 LoRA）`，把 `trigger` 接到 prompt 拼接节点；打开 LoRA，节点里的 `说明` 会实时显示触发词和强度。
 
@@ -37,8 +40,9 @@
 页面会列出当前映射和本地 LoRA 文件：
 
 1. 选一个 LoRA，点「添加 LoRA」；
-2. 填触发词和建议强度；
-3. 点「保存」。
+2. 点「+ 添加触发词」可以加多条变体；
+3. 勾选本次要用的触发词（可多选）；
+4. 填建议强度，点「保存」。
 
 保存后刷新 ComfyUI 页面（`Ctrl + F5`）即可生效。编辑器只写 `trigger_presets.local.json`，不会上传。
 
@@ -100,7 +104,8 @@ custom_nodes/trigger_preset/trigger_presets.local.json
   },
   "loras": {
     "example_lora_key": {
-      "trigger": "example trigger",
+      "triggers": ["example trigger A", "example trigger B"],
+      "selected": [0],
       "strength": "0.4-0.6"
     }
   }
@@ -109,8 +114,10 @@ custom_nodes/trigger_preset/trigger_presets.local.json
 
 - `manual`：手动下拉选项；
 - `loras`：按 LoRA 文件名子串匹配，最长 key 优先；
-- `trigger`：触发词；
-- `strength`：建议强度说明，只显示，不参与计算。
+- `triggers`：这个 LoRA 的所有触发词变体；
+- `selected`：本次使用的下标，`[0]` 一条，`[0, 2]` 多条；
+- `strength`：建议强度说明，只显示，不参与计算；
+- 旧格式 `trigger` 仍然兼容，会自动当成只有一条变体。
 
 `web/trigger_presets.json` 会在启动时从当前生效的文件自动复制，供前端读取；它同样被 Git 忽略。
 

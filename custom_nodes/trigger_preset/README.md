@@ -45,12 +45,18 @@ A manual dropdown over `manual` in the active JSON.
   },
   "loras": {
     "example_lora_key": {
-      "trigger": "example trigger",
+      "triggers": ["example trigger A", "example trigger B"],
+      "selected": [0],
       "strength": "0.4-0.6"
     }
   }
 }
 ```
+
+- `triggers`: all variants for the LoRA.
+- `selected`: indexes used for this run; `[0]` = first only, `[0, 2]` = first and third.
+- `strength`: display-only suggestion.
+- Legacy `trigger` is still accepted and treated as one variant.
 
 `loras` keys are case-insensitive substrings of the LoRA filename. The longest matching key wins.
 

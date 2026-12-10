@@ -39,6 +39,23 @@ function matchLora(name, loras) {
   return null;
 }
 
+function entryTriggers(entry) {
+  if (!entry) return [];
+  const triggers = Array.isArray(entry.triggers) ? entry.triggers : [];
+  const selected = Array.isArray(entry.selected) ? entry.selected : (triggers.length ? [0] : []);
+  const out = [];
+  for (const index of selected) {
+    const text = triggers[index];
+    if (typeof text === "string" && text.trim() && !out.includes(text.trim())) {
+      out.push(text.trim());
+    }
+  }
+  if (!out.length && typeof entry.trigger === "string" && entry.trigger.trim()) {
+    out.push(entry.trigger.trim());
+  }
+  return out;
+}
+
 function isLoraNode(node) {
   return (node.widgets || []).some((widget) => {
     if (widget?.name === "lora_name" || widget?.name === "lora") return true;
@@ -92,9 +109,14 @@ function buildInfo() {
   const lines = ["已启用 LoRA（实时）："];
   for (const item of enabled) {
     const entry = matchLora(item.name, presets?.loras) || {};
+    const active = entryTriggers(entry);
     lines.push(`- ${baseName(item.name)}`);
     lines.push(`  当前 ${item.strength} | 建议 ${entry.strength || "未收录"}`);
-    lines.push(`  触发词: ${entry.trigger || "无"}`);
+    lines.push(`  触发词: ${active.join(", ") || "无"}`);
+    if (Array.isArray(entry.triggers) && entry.triggers.length > 1) {
+      const selected = Array.isArray(entry.selected) ? entry.selected.length : 0;
+      lines.push(`  变体: ${entry.triggers.length} 个，已选 ${selected} 个`);
+    }
   }
   return lines.join("\n");
 }
