@@ -11,7 +11,7 @@
 ## 功能
 
 - **`TriggerAuto`**：扫描当前要执行的 prompt 里所有已启用的 LoRA（rgthree `Power Lora Loader`、核心 `LoraLoader` / `LoraLoaderModelOnly`，以及暴露相同字段的节点），输出匹配到的触发词；多个 LoRA 用逗号连接。
-- **实时 `说明` 框**：列出每个 LoRA、当前强度、建议强度、实际触发词，每 500 ms 刷新一次，不用点 Queue。
+- **实时 `说明` 框**：列出每个 LoRA、当前强度、每条选中变体的建议强度和触发词，每 500 ms 刷新一次，不用点 Queue。
 - **`TriggerPreset`**：手动下拉兜底，读 JSON 里的 `manual`。
 - **映射编辑器**：本地网页，选 LoRA → 加多条触发词变体 → 勾选本次要用的 → 保存，不用手写 JSON；新增 **「扫描并补充」**，一键给所有本地 LoRA 建条目，只差填触发词。
 

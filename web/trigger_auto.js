@@ -39,21 +39,27 @@ function matchLora(name, loras) {
   return null;
 }
 
-function entryTriggers(entry) {
+function entryPairs(entry) {
   if (!entry) return [];
   const triggers = Array.isArray(entry.triggers) ? entry.triggers : [];
+  const strengths = Array.isArray(entry.strengths) ? entry.strengths : [];
   const selected = Array.isArray(entry.selected) ? entry.selected : (triggers.length ? [0] : []);
   const out = [];
   for (const index of selected) {
     const text = triggers[index];
-    if (typeof text === "string" && text.trim() && !out.includes(text.trim())) {
-      out.push(text.trim());
-    }
+    if (typeof text !== "string" || !text.trim()) continue;
+    const rawStrength = index < strengths.length ? strengths[index] : entry.strength;
+    const pair = [text.trim(), String(rawStrength ?? "").trim()];
+    if (!out.some(([t, s]) => t === pair[0] && s === pair[1])) out.push(pair);
   }
   if (!out.length && typeof entry.trigger === "string" && entry.trigger.trim()) {
-    out.push(entry.trigger.trim());
+    out.push([entry.trigger.trim(), String(entry.strength ?? "").trim()]);
   }
   return out;
+}
+
+function entryTriggers(entry) {
+  return entryPairs(entry).map(([text]) => text);
 }
 
 function isLoraNode(node) {
@@ -109,10 +115,11 @@ function buildInfo() {
   const lines = ["已启用 LoRA（实时）："];
   for (const item of enabled) {
     const entry = matchLora(item.name, presets?.loras) || {};
-    const active = entryTriggers(entry);
+    const pairs = entryPairs(entry);
+    const shown = pairs.map(([text, strength]) => `${text}（建议 ${strength || "未填"}）`).join(", ") || "无";
     lines.push(`- ${baseName(item.name)}`);
-    lines.push(`  当前 ${item.strength} | 建议 ${entry.strength || "未收录"}`);
-    lines.push(`  触发词: ${active.join(", ") || "无"}`);
+    lines.push(`  当前强度 ${item.strength}`);
+    lines.push(`  触发词: ${shown}`);
     if (Array.isArray(entry.triggers) && entry.triggers.length > 1) {
       const selected = Array.isArray(entry.selected) ? entry.selected.length : 0;
       lines.push(`  变体: ${entry.triggers.length} 个，已选 ${selected} 个`);
