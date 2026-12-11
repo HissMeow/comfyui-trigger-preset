@@ -1,0 +1,19 @@
+# ComfyUI Registry metadata (read by ComfyUI Manager and `comfy node publish`).
+# Docs: https://docs.comfy.org/registry/specifications
+
+[project]
+name = "comfyui-trigger-preset"
+description = "Reads the LoRAs enabled in your workflow and outputs their trigger words, with a live strength hint in the node and a local mapping editor."
+version = "0.6.0"
+dependencies = []
+
+# Fill in after creating a publisher at https://registry.comfy.org/
+# The id is the part after "@" on your profile page.
+[tool.comfy]
+PublisherId = "hissmeow"
+DisplayName = "Trigger Preset"
+Icon = ""
+requires-comfyui = ">=0.3.0"
+
+[project.urls]
+Repository = "https://github.com/HissMeow/comfyui-trigger-preset"

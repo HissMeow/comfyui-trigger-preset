@@ -5,11 +5,14 @@
 - TriggerAuto: reads enabled LoRAs from every "Power Lora Loader (rgthree)" in the
   running prompt, outputs their trigger phrases, and reports current/recommended strengths.
 
-Lives entirely in custom_nodes/trigger_preset; does not modify ComfyUI core or other plugins.
+This repository root *is* the node folder: drop the folder into ComfyUI/custom_nodes/,
+or install it through ComfyUI Manager. It does not modify ComfyUI core or other plugins.
 """
 import json
 import os
 import shutil
+
+__version__ = "0.6.0"
 
 _BASE = os.path.dirname(os.path.abspath(__file__))
 _PRESETS_FILE = os.path.join(_BASE, "trigger_presets.json")
@@ -43,9 +46,19 @@ def _normalize_entry(value):
         legacy = str(value.get("trigger", "")).strip()
         raw_triggers = value.get("triggers")
         if isinstance(raw_triggers, list):
-            triggers = [str(item).strip() for item in raw_triggers if str(item).strip()]
+            # Blank variants are dropped, so their indexes are remapped instead of
+            # being shifted: a hand-edited ["a", "", "c"] + selected [2] must still
+            # mean "c", not "no trigger".
+            triggers = []
+            remap = {}
+            for position, item in enumerate(raw_triggers):
+                text = str(item).strip()
+                if text:
+                    remap[position] = len(triggers)
+                    triggers.append(text)
         else:
             triggers = [legacy] if legacy else []
+            remap = {0: 0} if triggers else {}
         raw_selected = value.get("selected")
         has_selected = isinstance(raw_selected, list)
         selected = []
@@ -55,7 +68,8 @@ def _normalize_entry(value):
                     index = int(item)
                 except Exception:
                     continue
-                if 0 <= index < len(triggers) and index not in selected:
+                index = remap.get(index)
+                if index is not None and index not in selected:
                     selected.append(index)
         if not has_selected and triggers:
             selected = [0]

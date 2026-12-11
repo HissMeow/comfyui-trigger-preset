@@ -1,9 +1,9 @@
 # TriggerPreset 开发日志
 
-版本：0.5.0  
+版本：0.6.0  
 日期：2026-12-11  
-插件：`custom_nodes/trigger_preset/`  
-仓库：`HissMeow/comfyui-trigger-preset`（Private）
+仓库：`HissMeow/comfyui-trigger-preset`（Private）  
+节点包：仓库**根目录**即节点包（`__init__.py` + `web/`），可直接被 ComfyUI 与 Manager 识别。
 
 ---
 
@@ -18,9 +18,12 @@
 - 本地映射覆盖：`trigger_presets.local.json`，Git 忽略；
 - 可视化映射管理器：`/trigger_preset/editor`；
 - 一个 LoRA 多条触发词变体；
-- 变体勾选：可单选，也可多选。
+- 变体勾选：可单选，也可多选；
+- **仓库结构已改成 Manager/Registry 可装**：根目录即节点包，新增 `pyproject.toml`；
+- **单元测试**：`tests/test_trigger_preset.py`，22 条，无需 ComfyUI 环境；
+- **README 双语重写**：安装三种方式、中文↔英文 UI 标签对照表。
 
-仓库只包含通用插件、模板和说明；不包含本地工作流、模型索引、参考图/音频名、绝对路径或真实映射。
+仓库只包含通用插件、模板、测试和说明；不包含本地工作流、模型索引、参考图/音频名、绝对路径或真实映射。
 
 ---
 
@@ -33,28 +36,53 @@
 | 0.3 | 节点内实时 `说明`；支持核心 `LoraLoader`；最终 prompt 预览 |
 | 0.4 | 本地映射管理器（扫描 LoRA、填触发词/强度、保存 local JSON） |
 | 0.5 | 一个 LoRA 多条触发词；`triggers` + `selected`；单选/多选 |
+| 0.6 | 仓库根目录即节点包；`pyproject.toml`（Registry 元数据）；README 双语 + UI 对照表；单元测试；空变体下标重映射修复 |
 
 ---
 
-## 3. 已知问题
+## 3. 仓库结构
 
-### 3.1 说明 / 文档的英文适配
+```
+comfyui-trigger-preset/            # ← 这个目录直接丢进 ComfyUI/custom_nodes/
+├─ __init__.py                     # TriggerAuto / TriggerPreset + 编辑器路由
+├─ pyproject.toml                  # ComfyUI Registry 元数据（[project] / [tool.comfy]）
+├─ trigger_presets.json            # 通用模板（可提交）
+├─ trigger_presets.local.example.json
+├─ web/
+│  ├─ trigger_auto.js              # 实时「说明」框 + 编辑按钮
+│  └─ editor.html                  # 映射编辑器
+├─ tests/
+│  └─ test_trigger_preset.py       # 22 条单元测试（stub 掉 ComfyUI 模块）
+├─ README.md / README.zh-CN.md
+└─ DEVLOG.md
+```
 
-- `README.md` 是英文，但节点显示名仍是中文：
-  - `触发词（自动跟 LoRA）`
-  - `说明`
-  - `编辑触发词映射`
-- 目前只在英文括号里解释，例如 `(Trigger words, auto-follow LoRA)`，英文用户仍需要对照 UI。
-- 中英文 README 是两份独立文件，后续修改容易不同步。
-- 没有截图/GIF，英文用户不容易把文档里的中文按钮名对应到界面。
-- 术语不统一：
-  - `说明` / Info
-  - `触发词` / trigger phrase
-  - `变体` / variant
-- `docs/` 目录被 `.gitignore` 排除，开发文档只保留在本地，仓库里只有 README。
-- 英文 README 的快速开始仍混有中文按钮名，属于“可读但不够本地化”。
+本地生成、不提交：`trigger_presets.local.json`、`web/trigger_presets.json`。  
+`docs/images/` 下的截图允许提交（`.gitignore` 里对图片做了白名单）。
 
-### 3.2 管理器 / 编辑器的英文适配
+> 历史原因：0.5 及以前的仓库是 `custom_nodes/trigger_preset/...` 的套娃结构，Manager 装完会变成
+> `custom_nodes/comfyui-trigger-preset/custom_nodes/trigger_preset/`，ComfyUI 找不到 `__init__.py`。
+> 0.6 把节点内容提到仓库根目录，旧结构彻底移除。
+
+---
+
+## 4. 已知问题
+
+### 4.1 说明 / 文档的英文适配（部分已解决）
+
+已解决：
+
+- 英文 README 增加了完整 UI 标签对照表（中文 ↔ English）；
+- 快速开始改成可视化编辑器流程，不再要求手写 JSON；
+- 中英文 README 结构对齐（同章节顺序），减少漂移。
+
+仍未解决：
+
+- 没有截图/GIF，英文用户还是看不到界面长什么样；
+- 术语尚未收敛成一份 glossary（`说明`/Info、`触发词`/trigger phrase、`变体`/variant 在文档里混用）；
+- 中英文是两份文件，仍可能不同步。
+
+### 4.2 管理器 / 编辑器的英文适配
 
 - `web/editor.html` 目前全部是中文：
   - 标题、表头、按钮、占位符、状态提示；
@@ -65,10 +93,9 @@
   - `变体: N 个，已选 M 个`
   - `已启用 LoRA（自动读取）`
 - 节点显示名由 `NODE_DISPLAY_NAME_MAPPINGS` 固定为中文，没有英文/双语选项。
-- 编辑器的 URL、README 链接和错误提示默认面向中文用户。
 - 保存后需要手动 `Ctrl + F5` 刷新 ComfyUI 页面，前端没有自动重载。
 
-### 3.3 其他已知问题
+### 4.3 其他已知问题
 
 - 编辑器没有登录/鉴权，只适合本机使用；如果 ComfyUI 暴露到局域网/公网，别人也能打开并修改映射。
 - 编辑器列出全部 LoRA，没有搜索/筛选；LoRA 很多时不好找。
@@ -79,16 +106,18 @@
   特殊自定义 stack 需要适配器。
 - 前端每 500 ms 轮询一次，不是事件驱动。
 - Git 推送偶尔遇到 GitHub 443 连接重置；重试即可，不是仓库问题。
+- 沙箱/受限 shell 里 `tempfile.mkdtemp()`（mode 0o700）建出来的目录写不进去，测试因此改用显式 `0o777`（见 `tests/` 注释）。
 
 ---
 
-## 4. 计划
+## 5. 计划
 
 > 下一步的原则：**不是加功能，是减步骤。**
 
-### 4.1 面向小白的减步骤路线
+### 5.1 面向小白的减步骤路线
 
-- [ ] 上 ComfyUI Manager，一键装；
+- [x] 仓库结构 + `pyproject.toml` 就绪（Manager/Registry 可装）；
+- [ ] 真正上架，做到「Manager 里搜名字 → 一键装」；
 - [ ] 自动读 `.rgthree-info.json` / Civitai 的 `trainedWords`；
 - [ ] 给一个通用示例工作流；
 - [ ] 编辑器 i18n；
@@ -96,7 +125,28 @@
 
 目标：**装完 → 扫描 → 选 LoRA → 跑**，不用手写 JSON。
 
-### 4.2 编辑器 i18n
+### 5.2 上架步骤（需要人工决策/账号的部分）
+
+1. **仓库转公开**。上架前先确认历史干净：
+   ```bash
+   git log --all --name-only --pretty=format: | sort -u
+   ```
+   确认没有本地映射、工作流、模型路径残留。
+2. 在 <https://registry.comfy.org/> 注册 publisher，拿到 publisher id，
+   把 `pyproject.toml` 里的 `PublisherId` 改成真实值（当前占位 `hissmeow`）。
+3. 发布：
+   ```bash
+   pip install comfy-cli
+   comfy node publish
+   ```
+   （需要 registry API key；也可以在 GitHub Actions 里配 `REGISTRY_ACCESS_TOKEN` 自动发布）
+4. 或者走老路径：向 `Comfy-Org/ComfyUI-Manager` 的 `custom-node-list.json` 提 PR，
+   条目 `reference` / `files` 都指向本仓库，`install_type` 为 `git-clone`。
+5. 发布后 Manager 里搜 `Trigger Preset` 即可一键装。
+
+未上架期间用户可以走 Manager 的 **Install via Git URL**，粘仓库地址即可，根目录结构已经支持。
+
+### 5.3 编辑器 i18n
 
 - 给 `editor.html` 加一个字典：
   ```js
@@ -110,28 +160,22 @@
 - 后端状态改为返回结构化 code，由前端本地化；
 - 保留中文为默认，英文作为可选。
 
-### 4.3 节点显示名
+### 5.4 节点显示名
 
 - 方案 A：`NODE_DISPLAY_NAME_MAPPINGS` 改成双语：
   ```
   触发词（自动跟 LoRA） / TriggerAuto
   ```
-- 方案 B：保留中文默认，在 README 加“UI 标签对照表”。
+- 方案 B：保留中文默认，README 里放对照表（**已做**）。
 - 方案 C：加设置项切换语言（成本较高）。
 
-### 4.4 文档
+### 5.5 文档
 
-- 英文 README 增加 UI 标签对照表：
-  | 中文 | English |
-  |---|---|
-  | 触发词（自动跟 LoRA） | Trigger words (auto-follow LoRA) |
-  | 说明 | Info |
-  | 编辑触发词映射 | Edit trigger mapping |
-- 加编辑器截图/GIF；
+- 加编辑器截图/GIF（放 `docs/images/`，已放行提交）；
 - 把“快速开始”和“数据格式”分成 User guide / Developer guide；
-- 中英文共用一份术语表，减少漂移。
+- 统一术语表，减少中英文漂移。
 
-### 4.5 其他
+### 5.6 其他
 
 - 编辑器加搜索/筛选；
 - 保存后提示刷新，或尝试自动刷新前端缓存；
@@ -139,30 +183,40 @@
 
 ---
 
-## 5. 测试记录
+## 6. 测试记录
 
-已验证：
+已验证（2026-12-11，嵌入 Python 3.13.11）：
 
-- Python 导入；
-- `_normalize_entry`：legacy `trigger`、`triggers` + `selected`；
-- `_save_mapping`：写入 `triggers` / `selected` / `strength`；
-- `TriggerAuto`：假 prompt 下正确输出选中的变体；
-- `trigger_auto.js` 语法检查通过；
-- `editor.html` 内嵌 JS 语法检查通过；
-- Git 历史本地关键字检查：0 命中。
+```
+python tests/test_trigger_preset.py
+Ran 22 tests ... OK
+```
 
-未验证：
+覆盖：
 
+- `_normalize_entry`：legacy `trigger`、`triggers` + `selected`、越界下标、空变体重映射；
+- `_entry_triggers`：单选 / 多选 / 无选中；
+- `_match_lora`：最长 key 优先、大小写不敏感；
+- 本地文件覆盖模板；
+- `_save_mapping`：清空条目、空触发词、写回 local + web 副本；
+- `TriggerAuto`：rgthree 槽 + 核心 `LoraLoader` 混合、`extra_trigger` 追加、无 LoRA 分支；
+- `TriggerPreset`：`manual` 读取与下拉选项；
+- 三个路由注册路径、`WEB_DIRECTORY`；
+- 包根目录布局与 `pyproject.toml` 必填字段。
+
+仍未验证：
+
+- ComfyUI Manager 的真实安装流程（需要仓库公开 + 上架）；
 - 重启 ComfyUI 后编辑器在真实浏览器里的完整点击流程；
 - 英文环境下的布局/换行；
 - 大量 LoRA 时下拉的性能。
 
 ---
 
-## 6. 注意事项
+## 7. 注意事项
 
 - 本地映射 `trigger_presets.local.json` 永远不要提交；
 - `web/trigger_presets.json` 是生成文件，也不要提交；
 - 工作流、模型索引、参考图/音频名只留本地；
 - 编辑器默认只给本机用，不要直接暴露到公网；
-- 如果给英文用户使用，优先做 **编辑器 i18n**，其次是 README 的 UI 标签对照表。
+- 上架前务必确认仓库转公开不会带出本地数据（见 5.2 第 1 步）。

@@ -13,13 +13,26 @@ desktop.ini
 # Logs
 *.log
 
-# Models / large assets (must stay out of git)
+# Local-only preset data (never commit real LoRA names / trigger phrases)
+/trigger_presets.local.json
+/web/trigger_presets.json
+
+# Build / packaging
+/build/
+/dist/
+*.egg-info/
+
+# Scratch space used by tests/test_trigger_preset.py
+/.test-tmp/
+
+# Big media: model weights and generated output must stay out of git
 models/
-_archive/
-_trash/
 output/
 temp/
 input/
+_archive/
+_trash/
+_backup/
 *.safetensors
 *.gguf
 *.ckpt
@@ -28,18 +41,15 @@ input/
 *.mp4
 *.webm
 *.mov
+
+# Keep README screenshots allowed (docs are otherwise local-only)
 *.png
 *.jpg
 *.jpeg
 *.webp
-
-# Local-only preset data
-custom_nodes/trigger_preset/trigger_presets.local.json
-custom_nodes/trigger_preset/web/trigger_presets.json
-
-# Local workflow/index snapshots
-workflows/
-docs/
-
-# Local backups
-_backup/
+*.gif
+!docs/images/*.png
+!docs/images/*.jpg
+!docs/images/*.jpeg
+!docs/images/*.webp
+!docs/images/*.gif
