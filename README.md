@@ -4,7 +4,7 @@
 
 A tiny ComfyUI custom node that reads the LoRAs enabled in your workflow and outputs their trigger words, with a **live strength hint inside the node** and a **local mapping editor**.
 
-Current version: **0.6.1**
+Current version: **0.7.0**
 
 The repository ships plugin code and a generic template only. Your real mappings, workflows and model list stay local.
 
@@ -71,7 +71,9 @@ A manual dropdown over the `manual` section of the active JSON.
 ## Visual editor
 
 - Click **编辑触发词映射** at the bottom of the `TriggerAuto` node, or
-- open `http://127.0.0.1:8188/trigger_preset/editor`.
+- open `http://127.0.0.1:8188/trigger_preset/editor` (append `?lang=en` for English).
+
+The editor has a **中文 / English** switch and remembers the choice. The node labels themselves are still Chinese; see the label reference below.
 
 Then: pick a LoRA → **添加 LoRA** → **+ 添加触发词** for extra variants → tick the variant(s) to use → **保存**. Refresh ComfyUI (`Ctrl + F5`) to pick up the change.
 
@@ -79,7 +81,7 @@ The editor only writes `trigger_presets.local.json`; nothing is uploaded. It has
 
 ### UI label reference (中文 ↔ English)
 
-The node and editor are currently Chinese-labelled, so here is the mapping:
+The node labels are Chinese; the editor supports **中文 / English**. UI label reference:
 
 | 中文 UI | English meaning |
 |---|---|

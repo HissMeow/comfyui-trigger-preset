@@ -1,6 +1,6 @@
 # TriggerPreset 开发日志
 
-版本：0.6.1  
+版本：0.7.0  
 日期：2026-12-11  
 仓库：`HissMeow/comfyui-trigger-preset`（Public）  
 节点包：仓库**根目录**即节点包（`__init__.py` + `web/`），可直接被 ComfyUI 与 Manager 识别。
@@ -20,6 +20,7 @@
 - 一个 LoRA 多条触发词变体；
 - 变体勾选：可单选，也可多选；
 - **UI 中文化**：`extra_trigger` 显示为 **补充触发词**（API 键名不变，兼容旧工作流）；
+- **编辑器 i18n**：中英文切换，支持 `?lang=en`，会记住浏览器选择；
 - **仓库结构已改成 Manager/Registry 可装**：根目录即节点包，新增 `pyproject.toml`；
 - **单元测试**：`tests/test_trigger_preset.py`，22 条，无需 ComfyUI 环境；
 - **README 双语重写**：安装三种方式、中文↔英文 UI 标签对照表。
@@ -39,6 +40,7 @@
 | 0.5 | 一个 LoRA 多条触发词；`triggers` + `selected`；单选/多选 |
 | 0.6 | 仓库根目录即节点包；`pyproject.toml`（Registry 元数据）；README 双语 + UI 对照表；单元测试；空变体下标重映射修复 |
 | 0.6.1 | `extra_trigger` 在节点 UI 中显示为 **补充触发词**；文档同步更新 |
+| 0.7.0 | 编辑器 i18n：中文 / English 切换，`?lang=en`，记住语言选择 |
 
 ---
 
@@ -86,6 +88,8 @@ comfyui-trigger-preset/            # ← 这个目录直接丢进 ComfyUI/custom
 
 ### 4.2 管理器 / 编辑器的英文适配
 
+> 已部分解决（0.7.0）：编辑器支持中文 / English 切换；节点显示名和后端 `info` 仍为中文。
+
 - `web/editor.html` 目前全部是中文：
   - 标题、表头、按钮、占位符、状态提示；
   - `添加 LoRA`、`添加触发词`、`保存`、`删除条目`、`勾选本次使用` 等。
@@ -122,7 +126,7 @@ comfyui-trigger-preset/            # ← 这个目录直接丢进 ComfyUI/custom
 - [ ] 真正上架，做到「Manager 里搜名字 → 一键装」；
 - [ ] 自动读 `.rgthree-info.json` / Civitai 的 `trainedWords`；
 - [ ] 给一个通用示例工作流；
-- [ ] 编辑器 i18n；
+- [x] 编辑器 i18n；
 - [ ] 一键扫描并生成模板。
 
 目标：**装完 → 扫描 → 选 LoRA → 跑**，不用手写 JSON。
@@ -148,7 +152,7 @@ comfyui-trigger-preset/            # ← 这个目录直接丢进 ComfyUI/custom
 
 未上架期间用户可以走 Manager 的 **Install via Git URL**，粘仓库地址即可，根目录结构已经支持。
 
-### 5.3 编辑器 i18n
+### 5.3 编辑器 i18n（已完成，0.7.0）
 
 - 给 `editor.html` 加一个字典：
   ```js

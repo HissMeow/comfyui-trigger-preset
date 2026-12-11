@@ -6,7 +6,7 @@
 
 仓库只放插件代码和通用模板；真实映射、工作流、模型清单都留在本地。
 
-当前版本：**0.6.1**
+当前版本：**0.7.0**
 
 ## 功能
 
@@ -71,7 +71,9 @@ git clone https://github.com/HissMeow/comfyui-trigger-preset
 ## 可视化编辑
 
 - 节点底部点 **「编辑触发词映射」**；或
-- 直接打开 `http://127.0.0.1:8188/trigger_preset/editor`。
+- 直接打开 `http://127.0.0.1:8188/trigger_preset/editor`（加 `?lang=en` 可强制英文）。
+
+编辑器右上角有 **中文 / English** 切换，并会记住选择；节点显示名目前仍是中文。
 
 流程：选 LoRA → **添加 LoRA** → **+ 添加触发词** 加变体 → 勾选本次要用的 → **保存** → 刷新 ComfyUI（`Ctrl + F5`）。
 
