@@ -6,6 +6,8 @@
 
 仓库只放插件代码和通用模板；真实映射、工作流、模型清单都留在本地。
 
+当前版本：**0.6.0**
+
 ## 功能
 
 - **`TriggerAuto`**：扫描当前要执行的 prompt 里所有已启用的 LoRA（rgthree `Power Lora Loader`、核心 `LoraLoader` / `LoraLoaderModelOnly`，以及暴露相同字段的节点），输出匹配到的触发词；多个 LoRA 用逗号连接。

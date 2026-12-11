@@ -4,6 +4,8 @@
 
 A tiny ComfyUI custom node that reads the LoRAs enabled in your workflow and outputs their trigger words, with a **live strength hint inside the node** and a **local mapping editor**.
 
+Current version: **0.6.0**
+
 The repository ships plugin code and a generic template only. Your real mappings, workflows and model list stay local.
 
 ## Features
