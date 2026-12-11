@@ -76,6 +76,7 @@
   <div class="toolbar">
     <select id="fileSelect"></select>
     <button id="addBtn" data-i18n="addLora">添加 LoRA</button>
+    <button id="scanBtn" data-i18n="scan">扫描并补充</button>
     <button id="saveBtn" class="primary" data-i18n="save">保存</button>
     <select id="langSelect" class="lang" title="Language">
       <option value="zh">中文</option>
@@ -105,6 +106,10 @@ const I18N = {
     title: "触发词映射编辑器",
     hint: "每个 LoRA 可以有多条触发词；勾选本次要用的那条（可多选）。保存后刷新 ComfyUI 页面（Ctrl + F5）生效。",
     addLora: "添加 LoRA",
+    scan: "扫描并补充",
+    scanEmpty: "没有找到 LoRA 文件",
+    scanNone: "所有 LoRA 都已有条目",
+    scanAdded: "已补充 {n} 个 LoRA，填触发词后保存",
     save: "保存",
     loading: "加载中…",
     loaded: "已加载 {n} 条映射",
@@ -133,6 +138,10 @@ const I18N = {
     title: "Trigger Mapping Editor",
     hint: "Each LoRA can have multiple trigger phrases. Tick the one(s) to use for this run. Refresh ComfyUI (Ctrl + F5) after saving.",
     addLora: "Add LoRA",
+    scan: "Scan & add missing",
+    scanEmpty: "No LoRA files found.",
+    scanNone: "All LoRAs already have entries.",
+    scanAdded: "Added {n} missing LoRA(s). Fill in trigger phrases and save.",
     save: "Save",
     loading: "Loading…",
     loaded: "Loaded {n} mapping(s)",
@@ -163,6 +172,7 @@ const fileSelect = document.getElementById("fileSelect");
 const rowsEl = document.getElementById("rows");
 const statusEl = document.getElementById("status");
 const addBtn = document.getElementById("addBtn");
+const scanBtn = document.getElementById("scanBtn");
 const saveBtn = document.getElementById("saveBtn");
 const langSelect = document.getElementById("langSelect");
 
@@ -411,6 +421,28 @@ addBtn.addEventListener("click", () => {
   entries.push({ key, match: key, strength: "", triggers: [""], selected: [0] });
   renderRows();
   setStatus(t("added"), "");
+});
+
+scanBtn.addEventListener("click", () => {
+  if (!files.length) {
+    setStatus(t("scanEmpty"), "err");
+    return;
+  }
+  const mapped = new Set();
+  for (const entry of entries) {
+    if (entry.key) mapped.add(entry.key);
+    if (entry.match) mapped.add(entry.match);
+  }
+  const missing = files.filter((file) => !mapped.has(file));
+  if (!missing.length) {
+    setStatus(t("scanNone"), "");
+    return;
+  }
+  for (const file of missing) {
+    entries.push({ key: file, match: file, strength: "", triggers: [""], selected: [0] });
+  }
+  renderRows();
+  setStatus(t("scanAdded", { n: missing.length }), "ok");
 });
 
 saveBtn.addEventListener("click", saveData);

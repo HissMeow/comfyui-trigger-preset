@@ -4,7 +4,7 @@
 
 A tiny ComfyUI custom node that reads the LoRAs enabled in your workflow and outputs their trigger words, with a **live strength hint inside the node** and a **local mapping editor**.
 
-Current version: **0.7.1**
+Current version: **0.8.0**
 
 The repository ships plugin code and a generic template only. Your real mappings, workflows and model list stay local.
 
@@ -13,7 +13,7 @@ The repository ships plugin code and a generic template only. Your real mappings
 - **`TriggerAuto`** — scans the running prompt for enabled LoRAs (rgthree `Power Lora Loader`, core `LoraLoader` / `LoraLoaderModelOnly`, and any node exposing the same fields), then outputs the matching trigger words. Multiple LoRAs are joined with commas.
 - **Live info widget** — the `说明` (Info) widget shows each LoRA, its current strength, the suggested strength and the active trigger words, updated every 500 ms without queueing.
 - **`TriggerPreset`** — manual dropdown fallback driven by `manual` in the JSON.
-- **Mapping editor** — a local web page to pick a LoRA, add several trigger-word variants, tick the ones to use this run, and save. No hand-edited JSON required.
+- **Mapping editor** — a local web page to pick a LoRA, add several trigger-word variants, tick the ones to use this run, and save. **Scan & add missing** creates an entry for every local LoRA so you only need to fill in the words. No hand-edited JSON required.
 
 ## Install
 

@@ -1,6 +1,6 @@
 # TriggerPreset 开发日志
 
-版本：0.7.1  
+版本：0.8.0  
 日期：2026-12-11  
 仓库：`HissMeow/comfyui-trigger-preset`（Public）  
 节点包：仓库**根目录**即节点包（`__init__.py` + `web/`），可直接被 ComfyUI 与 Manager 识别。
@@ -21,6 +21,7 @@
 - 变体勾选：可单选，也可多选；
 - **UI 中文化**：`extra_trigger` 显示为 **补充触发词**（API 键名不变，兼容旧工作流）；
 - **编辑器 i18n**：中英文切换，支持 `?lang=en`，会记住浏览器选择；
+- **一键扫描补充**：编辑器扫描本地 LoRA，自动补建条目，只差填触发词；
 - **仓库结构已改成 Manager/Registry 可装**：根目录即节点包，新增 `pyproject.toml`；
 - **单元测试**：`tests/test_trigger_preset.py`，22 条，无需 ComfyUI 环境；
 - **README 双语重写**：安装三种方式、中文↔英文 UI 标签对照表。
@@ -42,6 +43,7 @@
 | 0.6.1 | `extra_trigger` 在节点 UI 中显示为 **补充触发词**；文档同步更新 |
 | 0.7.0 | 编辑器 i18n：中文 / English 切换，`?lang=en`，记住语言选择 |
 | 0.7.1 | 补充触发词输入框 placeholder 中文化：`extra_trigger` → `补充触发词（可选）` |
+| 0.8.0 | 编辑器新增「扫描并补充」：按本地 LoRA 自动生成条目骨架 |
 
 ---
 
@@ -115,6 +117,21 @@ comfyui-trigger-preset/            # ← 这个目录直接丢进 ComfyUI/custom
 - Git 推送偶尔遇到 GitHub 443 连接重置；重试即可，不是仓库问题。
 - 沙箱/受限 shell 里 `tempfile.mkdtemp()`（mode 0o700）建出来的目录写不进去，测试因此改用显式 `0o777`（见 `tests/` 注释）。
 
+### 4.4 元数据实测（2026-12-11）
+
+只读检查 25 个 sidecar（19 个 `*.metadata.json` + 6 个 `*.rgthree-info.json`）和 19 个 `.safetensors` 文件头：
+
+- `trainedWords` 非空：**0 个**；
+- `ss_tag_frequency`：**0 个**；
+- `strengthMax`：**5 / 25**；
+- `rgthree-info.json` 的 `path` 还是旧盘符（`G:\...`），读取必须按 **basename** 匹配，不能信 `path`。
+
+结论：
+
+- 「自动读 trainedWords」在这批 LoRA 上是**空收益**，先不做；
+- 优先「**一键扫描生成模板**」；
+- Civitai 按 sha256 手动查询可以做，但暂缓。
+
 ---
 
 ## 5. 计划
@@ -128,7 +145,7 @@ comfyui-trigger-preset/            # ← 这个目录直接丢进 ComfyUI/custom
 - [ ] 自动读 `.rgthree-info.json` / Civitai 的 `trainedWords`；
 - [ ] 给一个通用示例工作流；
 - [x] 编辑器 i18n；
-- [ ] 一键扫描并生成模板。
+- [x] 一键扫描并生成模板。
 
 目标：**装完 → 扫描 → 选 LoRA → 跑**，不用手写 JSON。
 
