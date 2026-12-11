@@ -1,6 +1,6 @@
 # TriggerPreset 开发日志
 
-版本：0.7.0  
+版本：0.7.1  
 日期：2026-12-11  
 仓库：`HissMeow/comfyui-trigger-preset`（Public）  
 节点包：仓库**根目录**即节点包（`__init__.py` + `web/`），可直接被 ComfyUI 与 Manager 识别。
@@ -41,6 +41,7 @@
 | 0.6 | 仓库根目录即节点包；`pyproject.toml`（Registry 元数据）；README 双语 + UI 对照表；单元测试；空变体下标重映射修复 |
 | 0.6.1 | `extra_trigger` 在节点 UI 中显示为 **补充触发词**；文档同步更新 |
 | 0.7.0 | 编辑器 i18n：中文 / English 切换，`?lang=en`，记住语言选择 |
+| 0.7.1 | 补充触发词输入框 placeholder 中文化：`extra_trigger` → `补充触发词（可选）` |
 
 ---
 

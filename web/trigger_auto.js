@@ -149,11 +149,16 @@ app.registerExtension({
       const result = onNodeCreated?.apply(this, arguments);
       const extraWidget = this.widgets?.find((widget) => widget.name === "extra_trigger");
       if (extraWidget) {
+        const extraText = "补充触发词（可选）";
         extraWidget.label = "补充触发词";
         extraWidget.options = {
           ...(extraWidget.options || {}),
+          placeholder: extraText,
           tooltip: "可选：追加到输出末尾的补充触发词",
         };
+        for (const key of ["inputEl", "element", "textarea"]) {
+          if (extraWidget[key]) extraWidget[key].placeholder = extraText;
+        }
       }
       if (!this.widgets?.some((widget) => widget.name === "编辑触发词映射")) {
         this.addWidget("button", "编辑触发词映射", null, () => {
