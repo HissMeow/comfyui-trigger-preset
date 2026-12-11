@@ -4,7 +4,7 @@
 [project]
 name = "comfyui-trigger-preset"
 description = "Reads the LoRAs enabled in your workflow and outputs their trigger words, with a live strength hint in the node and a local mapping editor."
-version = "0.8.0"
+version = "0.9.0"
 dependencies = []
 
 # Fill in after creating a publisher at https://registry.comfy.org/

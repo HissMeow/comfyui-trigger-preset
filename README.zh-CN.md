@@ -6,13 +6,14 @@
 
 仓库只放插件代码和通用模板；真实映射、工作流、模型清单都留在本地。
 
-当前版本：**0.8.0**
+当前版本：**0.9.0**
 
 ## 功能
 
 - **`TriggerAuto`**：扫描当前要执行的 prompt 里所有已启用的 LoRA（rgthree `Power Lora Loader`、核心 `LoraLoader` / `LoraLoaderModelOnly`，以及暴露相同字段的节点），输出匹配到的触发词；多个 LoRA 用逗号连接。
 - **实时 `说明` 框**：列出每个 LoRA、当前强度、每条选中变体的建议强度和触发词，每 500 ms 刷新一次，不用点 Queue。
 - **`TriggerPreset`**：手动下拉兜底，读 JSON 里的 `manual`。
+- **节点 UI 跟随语言**：节点标题、控件、按钮和实时信息跟随 ComfyUI 的 `Comfy.Locale`（中文 / English）。
 - **映射编辑器**：本地网页，选 LoRA → 加多条触发词变体 → 勾选本次要用的 → 保存，不用手写 JSON；新增 **「扫描并补充」**，一键给所有本地 LoRA 建条目，只差填触发词。
 
 ## 安装
@@ -73,7 +74,7 @@ git clone https://github.com/HissMeow/comfyui-trigger-preset
 - 节点底部点 **「编辑触发词映射」**；或
 - 直接打开 `http://127.0.0.1:8188/trigger_preset/editor`（加 `?lang=en` 可强制英文）。
 
-编辑器右上角有 **中文 / English** 切换，并会记住选择；节点显示名目前仍是中文。
+节点跟随 ComfyUI 的语言设置（`Comfy.Locale`）；编辑器有独立的 **中文 / English** 切换，并会记住选择，也可以用 `?lang=en` 强制英文。
 
 流程：选 LoRA → **添加 LoRA** → **+ 添加触发词** 加变体 → 勾选本次要用的 → **保存** → 刷新 ComfyUI（`Ctrl + F5`）。
 

@@ -1,6 +1,6 @@
 # TriggerPreset 开发日志
 
-版本：0.8.0  
+版本：0.9.0  
 日期：2026-12-11  
 仓库：`HissMeow/comfyui-trigger-preset`（Public）  
 节点包：仓库**根目录**即节点包（`__init__.py` + `web/`），可直接被 ComfyUI 与 Manager 识别。
@@ -22,7 +22,9 @@
 - **UI 中文化**：`extra_trigger` 显示为 **补充触发词**（API 键名不变，兼容旧工作流）；
 - **编辑器 i18n**：中英文切换，支持 `?lang=en`，会记住浏览器选择；
 - **一键扫描补充**：编辑器扫描本地 LoRA，自动补建条目，只差填触发词；
-- **每变体建议强度**：每条触发词可单独设建议强度（0.9.0 开发中）；
+- **每变体建议强度**：每条触发词可单独设建议强度；
+- **节点内选择提示词**：弹窗按 LoRA 勾选变体，写入节点覆盖；
+- **节点 UI 跟随 ComfyUI 语言**：标题、控件、按钮、说明支持中文 / English；
 - **仓库结构已改成 Manager/Registry 可装**：根目录即节点包，新增 `pyproject.toml`；
 - **单元测试**：`tests/test_trigger_preset.py`，22 条，无需 ComfyUI 环境；
 - **README 双语重写**：安装三种方式、中文↔英文 UI 标签对照表。
@@ -45,7 +47,7 @@
 | 0.7.0 | 编辑器 i18n：中文 / English 切换，`?lang=en`，记住语言选择 |
 | 0.7.1 | 补充触发词输入框 placeholder 中文化：`extra_trigger` → `补充触发词（可选）` |
 | 0.8.0 | 编辑器新增「扫描并补充」：按本地 LoRA 自动生成条目骨架 |
-| 0.9.0（开发中） | 每条触发词变体独立建议强度（`strengths` 数组） |
+| 0.9.0 | 节点内「选择提示词」+ 新布局；节点 UI 跟随 ComfyUI 语言；每条触发词独立建议强度 |
 
 ---
 
@@ -243,7 +245,7 @@ Ran 22 tests ... OK
 
 ### 7.1 版本节奏
 
-- **0.8.0 为当前发布版**；0.9.0 开发中（每变体建议强度、节点内选择器、语言跟随）；
+- **0.9.0 为当前版本**；下一步先做 README 截图、录屏和发布，不再频繁改 UI；
 - 不再每改一个小 UI 就发版，**攒一批改动再发**；
 - 下一版候选：编辑器语言跟随 ComfyUI + 节点内变体选择器 + README 截图，凑齐后发 **0.9.0**；
 - 小修补走 PATCH，新功能走 MINOR。
@@ -251,8 +253,8 @@ Ran 22 tests ... OK
 ### 7.2 待办
 
 - [ ] 编辑器语言跟随 ComfyUI 设置（当前独立：`?lang` / `localStorage` / `navigator.language`）；
-- [ ] 节点显示名与 `说明` 文案双语（目前中文）；
-- [ ] `TriggerAuto` 节点内变体选择器（弹窗勾选，覆盖编辑器的 `selected`）；
+- [x] 节点显示名与 `说明` 文案双语（跟随 ComfyUI `Comfy.Locale`）；
+- [x] `TriggerAuto` 节点内变体选择器（弹窗勾选，覆盖编辑器的 `selected`）；
 - [ ] README 截图 5 张 + 录屏 3 段（见 `README_Demo_Manifest.md`）；
 - [ ] v0.8.0 GitHub Release（API POST 当前网络不稳定，可网页手动发）。
 

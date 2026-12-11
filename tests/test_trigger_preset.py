@@ -154,6 +154,14 @@ class TestMappingData(PluginCase):
         entry = {"triggers": ["a", "b", "c"], "selected": [1]}
         self.assertEqual(self.mod._entry_triggers(entry), ["b"])
 
+    def test_entry_pairs_respects_empty_selection(self):
+        entry = {"triggers": ["a", "b"], "selected": []}
+        self.assertEqual(self.mod._entry_pairs(entry), [])
+
+    def test_parse_variant_selection(self):
+        parsed = self.mod._parse_variant_selection('{"lora": [0, 2], "empty": []}')
+        self.assertEqual(parsed, {"lora": [0, 2], "empty": []})
+
     def test_entry_triggers_multi(self):
         entry = {"triggers": ["a", "b", "c"], "selected": [0, 2]}
         self.assertEqual(self.mod._entry_triggers(entry), ["a", "c"])

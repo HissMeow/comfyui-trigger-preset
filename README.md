@@ -4,7 +4,7 @@
 
 A tiny ComfyUI custom node that reads the LoRAs enabled in your workflow and outputs their trigger words, with a **live strength hint inside the node** and a **local mapping editor**.
 
-Current version: **0.8.0**
+Current version: **0.9.0**
 
 The repository ships plugin code and a generic template only. Your real mappings, workflows and model list stay local.
 
@@ -13,6 +13,7 @@ The repository ships plugin code and a generic template only. Your real mappings
 - **`TriggerAuto`** — scans the running prompt for enabled LoRAs (rgthree `Power Lora Loader`, core `LoraLoader` / `LoraLoaderModelOnly`, and any node exposing the same fields), then outputs the matching trigger words. Multiple LoRAs are joined with commas.
 - **Live info widget** — the `说明` (Info) widget shows each LoRA, its current strength, each active variant's suggested strength and trigger words, updated every 500 ms without queueing.
 - **`TriggerPreset`** — manual dropdown fallback driven by `manual` in the JSON.
+- **Node UI i18n** — node title, widget labels, buttons and live info follow ComfyUI's locale (中文 / English).
 - **Mapping editor** — a local web page to pick a LoRA, add several trigger-word variants, tick the ones to use this run, and save. **Scan & add missing** creates an entry for every local LoRA so you only need to fill in the words. No hand-edited JSON required.
 
 ## Install
@@ -73,7 +74,7 @@ A manual dropdown over the `manual` section of the active JSON.
 - Click **编辑触发词映射** at the bottom of the `TriggerAuto` node, or
 - open `http://127.0.0.1:8188/trigger_preset/editor` (append `?lang=en` for English).
 
-The editor has a **中文 / English** switch and remembers the choice. The node labels themselves are still Chinese; see the label reference below.
+The node UI follows ComfyUI's language setting (`Comfy.Locale`). The editor has its own **中文 / English** switch and remembers the choice; append `?lang=en` to force English.
 
 Then: pick a LoRA → **添加 LoRA** → **+ 添加触发词** for extra variants → tick the variant(s) to use → **保存**. Refresh ComfyUI (`Ctrl + F5`) to pick up the change.
 
@@ -81,7 +82,7 @@ The editor only writes `trigger_presets.local.json`; nothing is uploaded. It has
 
 ### UI label reference (中文 ↔ English)
 
-The node labels are Chinese; the editor supports **中文 / English**. UI label reference:
+When ComfyUI is set to English, the node labels switch automatically. This table maps the Chinese labels:
 
 | 中文 UI | English meaning |
 |---|---|

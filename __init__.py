@@ -12,7 +12,7 @@ import json
 import os
 import shutil
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 _BASE = os.path.dirname(os.path.abspath(__file__))
 _PRESETS_FILE = os.path.join(_BASE, "trigger_presets.json")
@@ -128,7 +128,7 @@ def _entry_pairs(entry):
             pair = (text, str(strength).strip())
             if pair not in out:
                 out.append(pair)
-    if not out:
+    if not out and not triggers:
         legacy = str(entry.get("trigger", "")).strip()
         if legacy:
             out = [(legacy, str(entry.get("strength", "")).strip())]
@@ -137,6 +137,31 @@ def _entry_pairs(entry):
 
 def _entry_triggers(entry):
     return [text for text, _ in _entry_pairs(entry)]
+
+
+def _parse_variant_selection(text):
+    if not text:
+        return {}
+    try:
+        data = json.loads(text)
+    except Exception:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    out = {}
+    for key, values in data.items():
+        if not isinstance(values, list):
+            continue
+        clean = []
+        for item in values:
+            try:
+                index = int(item)
+            except Exception:
+                continue
+            if index >= 0 and index not in clean:
+                clean.append(index)
+        out[str(key)] = clean
+    return out
 
 
 def _load():
@@ -156,17 +181,21 @@ def _load():
     return dict(_DEFAULT_MANUAL), {}
 
 
-def _match_lora(name, loras):
+def _match_lora_entry(name, loras):
     """Most specific substring match wins (longer key first)."""
     if not name:
-        return {}
+        return "", {}
     low = name.lower().replace("\\", "/")
     base = low.rsplit("/", 1)[-1]
     for key in sorted(loras.keys(), key=len, reverse=True):
         k = key.lower()
         if k in low or k in base:
-            return loras[key]
-    return {}
+            return key, loras[key]
+    return "", {}
+
+
+def _match_lora(name, loras):
+    return _match_lora_entry(name, loras)[1]
 
 
 def _extract_loras(node):
@@ -232,6 +261,18 @@ class TriggerAuto:
                     "tooltip": "前端会自动更新；不用手改。",
                 }),
             },
+            "optional": {
+                "补充触发词": ("STRING", {
+                    "default": "",
+                    "multiline": True,
+                    "tooltip": "手动追加的触发词；会加在自动选择的结果后面。",
+                }),
+                "变体选择": ("STRING", {
+                    "default": "",
+                    "multiline": True,
+                    "tooltip": "节点内选择器自动写入；JSON: {\"LoRA key\": [0,1]}。留空则用编辑器里的勾选。",
+                }),
+            },
             "hidden": {"prompt": "PROMPT", "unique_id": "UNIQUE_ID"},
         }
 
@@ -245,8 +286,9 @@ class TriggerAuto:
         "多选 LoRA 会输出多个触发词。节点内的「说明」框会实时显示当前/建议强度。"
     )
 
-    def run(self, extra_trigger="", prompt=None, unique_id=None, **kwargs):
+    def run(self, extra_trigger="", 说明="", 补充触发词="", 变体选择="", prompt=None, unique_id=None, **kwargs):
         _, loras = _load()
+        overrides = _parse_variant_selection(变体选择)
         found = []
         seen = set()
         if isinstance(prompt, dict):
@@ -257,16 +299,32 @@ class TriggerAuto:
                     if not lname or lname.lower() in seen:
                         continue
                     seen.add(lname.lower())
-                    found.append((lname, strength, _match_lora(lname, loras)))
+                    key, entry = _match_lora_entry(lname, loras)
+                    override = overrides.get(key)
+                    if override is None and key:
+                        for k, v in overrides.items():
+                            if k.lower() == key.lower():
+                                override = v
+                                break
+                    if override is not None:
+                        entry = dict(entry or {})
+                        entry["selected"] = override
+                    found.append((lname, strength, key, entry))
 
         triggers = []
-        for _, _, entry in found:
+        for _, _, _, entry in found:
             for trig in _entry_triggers(entry or {}):
                 if trig not in triggers:
                     triggers.append(trig)
-        extra = (extra_trigger or "").strip()
-        if extra:
-            triggers.append(extra)
+        display = (extra_trigger or "").strip()
+        if display:
+            # 新 UI 把 extra_trigger 当作「已选提示词」只读显示；只有它不等于
+            # 自动结果时，才当作旧版手动追加处理。
+            if display != ", ".join(triggers) and display not in triggers:
+                triggers.append(display)
+        manual = (补充触发词 or "").strip()
+        if manual and manual not in triggers:
+            triggers.append(manual)
 
         if not found:
             info = (
@@ -275,7 +333,7 @@ class TriggerAuto:
             )
         else:
             lines = ["已启用 LoRA（自动读取）："]
-            for lname, strength, entry in found:
+            for lname, strength, _key, entry in found:
                 entry = entry or {}
                 active = _entry_pairs(entry)
                 lines.append(f"- {os.path.basename(lname)}")
