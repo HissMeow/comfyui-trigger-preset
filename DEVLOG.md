@@ -1,6 +1,6 @@
 # TriggerPreset 开发日志
 
-版本：0.6.0  
+版本：0.6.1  
 日期：2026-12-11  
 仓库：`HissMeow/comfyui-trigger-preset`（Public）  
 节点包：仓库**根目录**即节点包（`__init__.py` + `web/`），可直接被 ComfyUI 与 Manager 识别。
@@ -19,6 +19,7 @@
 - 可视化映射管理器：`/trigger_preset/editor`；
 - 一个 LoRA 多条触发词变体；
 - 变体勾选：可单选，也可多选；
+- **UI 中文化**：`extra_trigger` 显示为 **补充触发词**（API 键名不变，兼容旧工作流）；
 - **仓库结构已改成 Manager/Registry 可装**：根目录即节点包，新增 `pyproject.toml`；
 - **单元测试**：`tests/test_trigger_preset.py`，22 条，无需 ComfyUI 环境；
 - **README 双语重写**：安装三种方式、中文↔英文 UI 标签对照表。
@@ -37,6 +38,7 @@
 | 0.4 | 本地映射管理器（扫描 LoRA、填触发词/强度、保存 local JSON） |
 | 0.5 | 一个 LoRA 多条触发词；`triggers` + `selected`；单选/多选 |
 | 0.6 | 仓库根目录即节点包；`pyproject.toml`（Registry 元数据）；README 双语 + UI 对照表；单元测试；空变体下标重映射修复 |
+| 0.6.1 | `extra_trigger` 在节点 UI 中显示为 **补充触发词**；文档同步更新 |
 
 ---
 

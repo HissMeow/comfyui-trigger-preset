@@ -147,6 +147,14 @@ app.registerExtension({
     const onNodeCreated = nodeType.prototype.onNodeCreated;
     nodeType.prototype.onNodeCreated = function () {
       const result = onNodeCreated?.apply(this, arguments);
+      const extraWidget = this.widgets?.find((widget) => widget.name === "extra_trigger");
+      if (extraWidget) {
+        extraWidget.label = "补充触发词";
+        extraWidget.options = {
+          ...(extraWidget.options || {}),
+          tooltip: "可选：追加到输出末尾的补充触发词",
+        };
+      }
       if (!this.widgets?.some((widget) => widget.name === "编辑触发词映射")) {
         this.addWidget("button", "编辑触发词映射", null, () => {
           window.open("/trigger_preset/editor", "_blank");
