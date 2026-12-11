@@ -128,7 +128,7 @@ comfyui-trigger-preset/            # ← 这个目录直接丢进 ComfyUI/custom
 - `trainedWords` 非空：**0 个**；
 - `ss_tag_frequency`：**0 个**；
 - `strengthMax`：**5 / 25**；
-- `rgthree-info.json` 的 `path` 还是旧盘符（`G:\...`），读取必须按 **basename** 匹配，不能信 `path`。
+- `rgthree-info.json` 的 `path` 可能是旧盘符，读取必须按 **basename** 匹配，不能信 `path`。
 
 结论：
 
