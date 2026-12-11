@@ -258,6 +258,9 @@ Ran 22 tests ... OK
 - [x] 节点显示名与 `说明` 文案双语（跟随 ComfyUI `Comfy.Locale`）；
 - [x] `TriggerAuto` 节点内变体选择器（弹窗勾选，覆盖编辑器的 `selected`）；
 - [ ] README 截图 5 张 + 录屏 3 段（见 `README_Demo_Manifest.md`）；
+- [ ] 面向普通用户的中文 README（少术语、按“装→用→出错”顺序）；
+- [ ] 英文精简版 README；
+- [ ] 把现有 JSON/API/适配器说明移到 `docs/developer-guide.md`；
 - [ ] v0.8.0 GitHub Release（API POST 当前网络不稳定，可网页手动发）。
 
 ---
