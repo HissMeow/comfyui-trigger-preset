@@ -237,7 +237,26 @@ Ran 22 tests ... OK
 
 ---
 
-## 7. 注意事项
+## 7. 版本策略与待办（2026-12-11）
+
+### 7.1 版本节奏
+
+- **0.8.0 为当前版本**；
+- 不再每改一个小 UI 就发版，**攒一批改动再发**；
+- 下一版候选：编辑器语言跟随 ComfyUI + 节点内变体选择器 + README 截图，凑齐后发 **0.9.0**；
+- 小修补走 PATCH，新功能走 MINOR。
+
+### 7.2 待办
+
+- [ ] 编辑器语言跟随 ComfyUI 设置（当前独立：`?lang` / `localStorage` / `navigator.language`）；
+- [ ] 节点显示名与 `说明` 文案双语（目前中文）；
+- [ ] `TriggerAuto` 节点内变体选择器（弹窗勾选，覆盖编辑器的 `selected`）；
+- [ ] README 截图 5 张 + 录屏 3 段（见 `README_Demo_Manifest.md`）；
+- [ ] v0.8.0 GitHub Release（API POST 当前网络不稳定，可网页手动发）。
+
+---
+
+## 8. 注意事项
 
 - 本地映射 `trigger_presets.local.json` 永远不要提交；
 - `web/trigger_presets.json` 是生成文件，也不要提交；
