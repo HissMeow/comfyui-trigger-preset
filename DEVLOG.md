@@ -2,7 +2,7 @@
 
 版本：0.6.0  
 日期：2026-12-11  
-仓库：`HissMeow/comfyui-trigger-preset`（Private）  
+仓库：`HissMeow/comfyui-trigger-preset`（Public）  
 节点包：仓库**根目录**即节点包（`__init__.py` + `web/`），可直接被 ComfyUI 与 Manager 识别。
 
 ---
