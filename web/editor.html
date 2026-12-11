@@ -64,6 +64,7 @@
   .variant { display: flex; align-items: center; gap: 7px; }
   .variant input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; }
   .variant input[type="text"] { flex: 1 1 auto; }
+  .variant input.variant-strength { flex: 0 0 86px; width: 86px; }
   .empty { color: var(--muted); text-align: center; padding: 28px; }
   .note { color: var(--muted); font-size: 12px; margin-top: 14px; }
 </style>
@@ -89,8 +90,7 @@
     <thead>
       <tr>
         <th data-i18n="key">LoRA 关键字 / 文件名</th>
-        <th data-i18n="variants">触发词变体（勾选本次使用）</th>
-        <th data-i18n="strength">建议强度</th>
+        <th data-i18n="variants">触发词变体（勾选本次使用 / 建议强度）</th>
         <th data-i18n="actions"></th>
       </tr>
     </thead>
@@ -116,7 +116,7 @@ const I18N = {
     loadFailed: "加载失败: {error}",
     noFiles: "（没有找到 LoRA 文件）",
     key: "LoRA 关键字 / 文件名",
-    variants: "触发词变体（勾选本次使用）",
+    variants: "触发词变体（勾选本次使用 / 建议强度）",
     strength: "建议强度",
     actions: "",
     noEntries: "还没有条目。上面选一个 LoRA，点「添加 LoRA」。",
@@ -148,7 +148,7 @@ const I18N = {
     loadFailed: "Load failed: {error}",
     noFiles: "(no LoRA files found)",
     key: "LoRA key / filename",
-    variants: "Trigger variants (tick for this run)",
+    variants: "Trigger variants (tick for this run / suggested strength)",
     strength: "Suggested strength",
     actions: "",
     noEntries: "No entries yet. Pick a LoRA above and click “Add LoRA”.",
@@ -237,16 +237,22 @@ function renderFiles() {
 function normalizeEntry(entry) {
   let triggers = Array.isArray(entry.triggers) ? entry.triggers.slice() : [];
   let selected = Array.isArray(entry.selected) ? entry.selected.slice() : [];
+  let strengths = Array.isArray(entry.strengths) ? entry.strengths.slice() : [];
   if (!triggers.length && entry.trigger) {
     triggers = [entry.trigger];
     selected = [0];
   }
+  while (strengths.length < triggers.length) {
+    strengths.push(entry.strength || "");
+  }
+  strengths = strengths.slice(0, triggers.length).map((value) => String(value || ""));
   selected = selected.filter((i) => Number.isInteger(i) && i >= 0 && i < triggers.length);
   return {
     key: entry.key,
     match: entry.match || "",
     strength: entry.strength || "",
     triggers,
+    strengths,
     selected,
   };
 }
@@ -256,7 +262,7 @@ function renderRows() {
   if (!entries.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 4;
+    td.colSpan = 3;
     td.className = "empty";
     td.textContent = t("noEntries");
     tr.appendChild(td);
@@ -305,19 +311,29 @@ function renderRows() {
       input.placeholder = t("triggerPlaceholder");
       input.addEventListener("input", () => { entry.triggers[variantIndex] = input.value; });
 
+      const strengthInput = document.createElement("input");
+      strengthInput.type = "text";
+      strengthInput.className = "variant-strength";
+      strengthInput.value = entry.strengths[variantIndex] || "";
+      strengthInput.placeholder = t("strengthPlaceholder");
+      strengthInput.addEventListener("input", () => {
+        entry.strengths[variantIndex] = strengthInput.value;
+      });
+
       const remove = document.createElement("button");
       remove.className = "delete small";
       remove.textContent = "×";
       remove.title = t("deleteVariant");
       remove.addEventListener("click", () => {
         entry.triggers.splice(variantIndex, 1);
+        entry.strengths.splice(variantIndex, 1);
         entry.selected = entry.selected
           .filter((i) => i !== variantIndex)
           .map((i) => (i > variantIndex ? i - 1 : i));
         renderRows();
       });
 
-      row.append(checkbox, input, remove);
+      row.append(checkbox, input, strengthInput, remove);
       variants.appendChild(row);
     });
 
@@ -327,19 +343,12 @@ function renderRows() {
     addVariant.addEventListener("click", () => {
       const index = entry.triggers.length;
       entry.triggers.push("");
+      entry.strengths.push("");
       entry.selected.push(index);
       renderRows();
     });
     variants.appendChild(addVariant);
     variantsTd.appendChild(variants);
-
-    const strTd = document.createElement("td");
-    const strInput = document.createElement("input");
-    strInput.type = "text";
-    strInput.value = entry.strength || "";
-    strInput.placeholder = t("strengthPlaceholder");
-    strInput.addEventListener("input", () => { entry.strength = strInput.value; });
-    strTd.appendChild(strInput);
 
     const btnTd = document.createElement("td");
     const del = document.createElement("button");
@@ -351,7 +360,7 @@ function renderRows() {
     });
     btnTd.appendChild(del);
 
-    tr.append(keyTd, variantsTd, strTd, btnTd);
+    tr.append(keyTd, variantsTd, btnTd);
     rowsEl.appendChild(tr);
   });
 }
@@ -381,19 +390,22 @@ async function saveData() {
       const key = String(entry.key || "").trim();
       if (!key) continue;
       const kept = [];
+      const strengths = [];
       const selected = [];
       entry.triggers.forEach((text, index) => {
         const value = String(text || "").trim();
         if (!value) return;
         if (entry.selected.includes(index)) selected.push(kept.length);
         kept.push(value);
+        strengths.push(String(entry.strengths[index] || "").trim());
       });
       if (!kept.length) continue;
       loras[key] = {
         triggers: kept,
+        strengths,
         selected,
         trigger: selected.length ? kept[selected[0]] : "",
-        strength: String(entry.strength || "").trim(),
+        strength: selected.length ? strengths[selected[0]] : "",
       };
     }
     const resp = await fetch("/trigger_preset/api/save", {

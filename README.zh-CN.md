@@ -89,8 +89,9 @@ git clone https://github.com/HissMeow/comfyui-trigger-preset
   "loras": {
     "你的LoRA文件名关键字": {
       "triggers": ["触发词 A", "触发词 B"],
-      "selected": [0],
-      "strength": "0.4–0.6"
+      "strengths": ["0.75", "0.6"],
+      "selected": [0, 1],
+      "strength": "0.75"
     }
   }
 }
@@ -98,8 +99,9 @@ git clone https://github.com/HissMeow/comfyui-trigger-preset
 
 - `loras` 的 key 是 LoRA 文件名的子串，大小写不敏感，**最长 key 优先**；
 - `triggers`：这个 LoRA 的所有触发词变体；
+- `strengths`：每条变体各自的建议强度，和 `triggers` 按下标对齐；
 - `selected`：本次使用的下标，`[0]` 一条，`[0, 2]` 两条；
-- `strength`：建议强度，只显示，不参与计算；
+- `strength`：兼容用的全局/首选值，保存时取第一个选中变体的强度；
 - 旧格式 `trigger` 仍兼容，会当成只有一条变体。
 
 启动时会把当前生效的文件复制到 `web/trigger_presets.json` 供前端读取；该副本是生成文件，同样 Git 忽略。

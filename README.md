@@ -112,8 +112,9 @@ The node labels are Chinese; the editor supports **中文 / English**. UI label 
   "loras": {
     "your_lora_filename_key": {
       "triggers": ["trigger A", "trigger B"],
-      "selected": [0],
-      "strength": "0.4-0.6"
+      "strengths": ["0.75", "0.6"],
+      "selected": [0, 1],
+      "strength": "0.75"
     }
   }
 }
@@ -121,8 +122,9 @@ The node labels are Chinese; the editor supports **中文 / English**. UI label 
 
 - `loras` keys are case-insensitive substrings of the LoRA filename; the **longest** matching key wins.
 - `triggers` — every variant for that LoRA.
+- `strengths` — per-variant suggested strengths, aligned with `triggers` by index.
 - `selected` — variant indexes used for this run: `[0]` = first only, `[0, 2]` = first and third.
-- `strength` — display-only suggestion.
+- `strength` — legacy/global fallback; set to the first selected variant's strength for compatibility.
 - Legacy single `trigger` field is still accepted and treated as one variant.
 
 At startup the active file is copied to `web/trigger_presets.json` so the frontend can fetch it. That copy is generated and also git-ignored.

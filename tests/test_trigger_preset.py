@@ -131,6 +131,20 @@ class TestMappingData(PluginCase):
         self.assertEqual(entry["selected"], [1])
         self.assertEqual(entry["trigger"], "c")
 
+    def test_per_variant_strengths_stay_aligned(self):
+        entry = self.mod._normalize_entry(
+            {
+                "triggers": ["a", "", "c"],
+                "strengths": ["0.7", "", "0.9"],
+                "selected": [2],
+            }
+        )
+        self.assertEqual(entry["triggers"], ["a", "c"])
+        self.assertEqual(entry["strengths"], ["0.7", "0.9"])
+        self.assertEqual(entry["selected"], [1])
+        self.assertEqual(entry["trigger"], "c")
+        self.assertEqual(entry["strength"], "0.9")
+
     def test_normalize_empty_selection_keeps_no_trigger(self):
         entry = self.mod._normalize_entry({"triggers": ["a", "b"], "selected": []})
         self.assertEqual(entry["selected"], [])
@@ -236,7 +250,7 @@ class TestNodeClasses(PluginCase):
         prompt = {"1": {"inputs": {"lora_name": "unknown.safetensors", "strength_model": 1.0}}}
         trigger, info = self.mod.TriggerAuto().run(extra_trigger="extra phrase", prompt=prompt)
         self.assertEqual(trigger, "extra phrase")
-        self.assertIn("未收录", info)
+        self.assertIn("触发词: 无", info)
 
     def test_trigger_auto_without_loras(self):
         self.mod = self._load()

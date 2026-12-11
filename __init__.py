@@ -44,20 +44,29 @@ _DEFAULT_MANUAL = {
 def _normalize_entry(value):
     if isinstance(value, dict):
         legacy = str(value.get("trigger", "")).strip()
+        global_strength = str(value.get("strength", "")).strip()
         raw_triggers = value.get("triggers")
+        raw_strengths = value.get("strengths")
+        strengths_by_position = raw_strengths if isinstance(raw_strengths, list) else []
         if isinstance(raw_triggers, list):
             # Blank variants are dropped, so their indexes are remapped instead of
             # being shifted: a hand-edited ["a", "", "c"] + selected [2] must still
-            # mean "c", not "no trigger".
+            # mean "c", not "no trigger". Strengths are kept aligned by position.
             triggers = []
+            strengths = []
             remap = {}
             for position, item in enumerate(raw_triggers):
                 text = str(item).strip()
                 if text:
                     remap[position] = len(triggers)
                     triggers.append(text)
+                    if position < len(strengths_by_position):
+                        strengths.append(str(strengths_by_position[position]).strip())
+                    else:
+                        strengths.append(global_strength)
         else:
             triggers = [legacy] if legacy else []
+            strengths = [global_strength] if triggers else []
             remap = {0: 0} if triggers else {}
         raw_selected = value.get("selected")
         has_selected = isinstance(raw_selected, list)
@@ -75,27 +84,33 @@ def _normalize_entry(value):
             selected = [0]
         if selected:
             first = triggers[selected[0]]
+            first_strength = strengths[selected[0]]
         elif has_selected:
             first = ""
+            first_strength = ""
         else:
             first = legacy or (triggers[0] if triggers else "")
+            first_strength = strengths[0] if strengths else global_strength
         return {
             "trigger": first,
             "triggers": triggers,
+            "strengths": strengths,
             "selected": selected,
-            "strength": str(value.get("strength", "")),
+            "strength": first_strength,
         }
     text = str(value).strip()
     return {
         "trigger": text,
         "triggers": [text] if text else [],
+        "strengths": [""] if text else [],
         "selected": [0] if text else [],
         "strength": "",
     }
 
 
-def _entry_triggers(entry):
+def _entry_pairs(entry):
     triggers = entry.get("triggers") or []
+    strengths = entry.get("strengths") or []
     selected = entry.get("selected")
     if not isinstance(selected, list):
         selected = list(range(len(triggers)))
@@ -107,13 +122,21 @@ def _entry_triggers(entry):
             continue
         if 0 <= index < len(triggers):
             text = str(triggers[index]).strip()
-            if text and text not in out:
-                out.append(text)
+            if not text:
+                continue
+            strength = strengths[index] if index < len(strengths) else entry.get("strength", "")
+            pair = (text, str(strength).strip())
+            if pair not in out:
+                out.append(pair)
     if not out:
         legacy = str(entry.get("trigger", "")).strip()
         if legacy:
-            out = [legacy]
+            out = [(legacy, str(entry.get("strength", "")).strip())]
     return out
+
+
+def _entry_triggers(entry):
+    return [text for text, _ in _entry_pairs(entry)]
 
 
 def _load():
@@ -254,11 +277,14 @@ class TriggerAuto:
             lines = ["已启用 LoRA（自动读取）："]
             for lname, strength, entry in found:
                 entry = entry or {}
-                active = _entry_triggers(entry)
-                hint = entry.get("strength", "").strip()
+                active = _entry_pairs(entry)
                 lines.append(f"- {os.path.basename(lname)}")
-                lines.append(f"  当前强度 {strength:g} | 建议 {hint or '未收录'}")
-                lines.append(f"  触发词: {', '.join(active) or '无'}")
+                lines.append(f"  当前强度 {strength:g}")
+                if active:
+                    shown = ", ".join(f"{text}（建议 {s or '未填'}）" for text, s in active)
+                else:
+                    shown = "无"
+                lines.append(f"  触发词: {shown}")
                 variants = entry.get("triggers") or []
                 if len(variants) > 1:
                     selected = entry.get("selected") or []
@@ -307,6 +333,7 @@ def _save_mapping(loras):
         clean[k] = {
             "trigger": entry["trigger"],
             "triggers": entry["triggers"],
+            "strengths": entry["strengths"],
             "selected": entry["selected"],
             "strength": entry["strength"],
         }
@@ -338,6 +365,7 @@ def _register_routes():
                     "key": key,
                     "trigger": value.get("trigger", ""),
                     "triggers": value.get("triggers", []),
+                    "strengths": value.get("strengths", []),
                     "selected": value.get("selected", []),
                     "strength": value.get("strength", ""),
                     "match": _best_match_file(key, files),
