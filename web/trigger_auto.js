@@ -168,11 +168,34 @@ function entryTriggers(entry) {
 }
 
 function isLoraNode(node) {
+  // 子图实例会把内部 lora_name 提升成外层控件，不能重复计数。
+  if (!node || node.subgraph || /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(node.type || "")) return false;
   return (node.widgets || []).some((widget) => {
     if (widget?.name === "lora_name" || widget?.name === "lora") return true;
     const value = widget?.value;
     return !!(value && typeof value === "object" && typeof value.lora === "string");
   });
+}
+
+function collectAllNodes() {
+  const out = [];
+  const seen = new Set();
+  const walk = (graph) => {
+    if (!graph || seen.has(graph)) return;
+    seen.add(graph);
+    for (const node of graph.nodes || []) {
+      out.push(node);
+      if (node.subgraph) walk(node.subgraph);
+      if (node.graph && node.graph !== graph) walk(node.graph);
+    }
+  };
+  walk(app.graph);
+  const subs = app.graph?.subgraphs;
+  if (subs) {
+    const values = typeof subs.values === "function" ? subs.values() : Object.values(subs);
+    for (const graph of values) walk(graph);
+  }
+  return out;
 }
 
 function collectEnabled() {
@@ -190,14 +213,24 @@ function collectEnabled() {
     found.push({ name, strength });
   };
 
-  for (const node of app.graph?.nodes || []) {
+  for (const node of collectAllNodes()) {
+    // 0=always, 2=mute/never, 4=bypass; muted/bypassed nodes must not
+    // contribute their LoRA slots.
+    if (node.mode === 2 || node.mode === 4) continue;
     // rgthree keeps the live slot state in custom widgets (widget.value),
     // while widgets_values may be stale until the workflow is serialized.
-    for (const widget of node.widgets || []) add(widget?.value);
-    for (const value of node.widgets_values || []) add(value);
+    const widgets = Array.isArray(node.widgets) ? node.widgets : [];
+    for (const widget of widgets) add(widget?.value);
+    const rawValues = node.widgets_values;
+    if (Array.isArray(rawValues)) {
+      for (const value of rawValues) add(value);
+    } else if (rawValues && typeof rawValues === "object") {
+      for (const value of Object.values(rawValues)) add(value);
+    }
 
     // core LoraLoader / LoraLoaderModelOnly expose a single lora_name + strength_model.
-    const widgets = node.widgets || [];
+    // 子图实例也会把内部 lora_name 提升成外层控件，不能把它误当成核心 LoRA 节点。
+    if (!/lora.?loader/i.test(node.type || "")) continue;
     const loraWidget = widgets.find((w) => w.name === "lora_name") || widgets.find((w) => w.name === "lora");
     if (loraWidget && typeof loraWidget.value === "string") {
       const name = loraWidget.value;
@@ -215,7 +248,7 @@ function buildInfo(node) {
   const t = nodeText();
   const enabled = collectEnabled();
   if (!enabled.length) {
-    const loaderCount = (app.graph?.nodes || []).filter(isLoraNode).length;
+    const loaderCount = collectAllNodes().filter(isLoraNode).length;
     return t.noLora(loaderCount);
   }
   const lines = [t.enabled];
@@ -417,7 +450,13 @@ function updateNode(node) {
   if (!node?.widgets) return;
   const widget = node.widgets.find((item) => item.name === INFO_WIDGET);
   if (!widget) return;
-  const text = buildInfo(node);
+  let text = "";
+  try {
+    text = buildInfo(node);
+  } catch (error) {
+    console.warn("[TriggerAuto] buildInfo failed", error);
+    text = `[TriggerAuto] 说明生成失败: ${error?.message || error}`;
+  }
   if (widget.value !== text) {
     widget.value = text;
     node.setDirtyCanvas?.(true, true);
@@ -425,27 +464,63 @@ function updateNode(node) {
   }
   const extraWidget = node.widgets.find((item) => item.name === "extra_trigger");
   if (extraWidget) {
-    const selected = selectedTriggerText(node);
-    const manualWidget = node.widgets.find((item) => item.name === "补充触发词");
-    if (!node.__tpMigrated) {
-      const old = String(extraWidget.value || "").trim();
-      if (old && old !== selected && manualWidget && !String(manualWidget.value || "").trim()) {
-        manualWidget.value = old;
+    try {
+      const selected = selectedTriggerText(node);
+      const manualWidget = node.widgets.find((item) => item.name === "补充触发词");
+      if (!node.__tpMigrated) {
+        const old = String(extraWidget.value || "").trim();
+        if (old && old !== selected && manualWidget && !String(manualWidget.value || "").trim()) {
+          manualWidget.value = old;
+        }
+        node.__tpMigrated = true;
       }
-      node.__tpMigrated = true;
-    }
-    if (extraWidget.value !== selected) {
-      extraWidget.value = selected;
-      node.setDirtyCanvas?.(true, true);
-      app.graph?.setDirtyCanvas?.(true, true);
+      if (extraWidget.value !== selected) {
+        extraWidget.value = selected;
+        node.setDirtyCanvas?.(true, true);
+        app.graph?.setDirtyCanvas?.(true, true);
+      }
+    } catch (error) {
+      console.warn("[TriggerAuto] selected text failed", error);
     }
   }
 }
 
 async function updateAll() {
   await getPresets();
-  for (const node of app.graph?.nodes || []) {
-    if (node.type === "TriggerAuto") updateNode(node);
+  let activeNodes = [];
+  let collected = false;
+  try {
+    activeNodes = collectAllNodes();
+    collected = true;
+  } catch (error) {
+    console.warn("[TriggerAuto] collectAllNodes failed", error);
+  }
+
+  const activeSet = new Set(activeNodes);
+  const nodes = new Set();
+  for (const node of activeNodes) {
+    if (node.type === "TriggerAuto") nodes.add(node);
+  }
+
+  if (collected) {
+    // 多标签页时只更新当前激活工作流，清理其它标签页的旧节点。
+    for (const node of [...(window.__triggerAutoNodes || [])]) {
+      if (!activeSet.has(node)) {
+        window.__triggerAutoNodes.delete(node);
+        continue;
+      }
+      nodes.add(node);
+    }
+  } else {
+    for (const node of window.__triggerAutoNodes || []) nodes.add(node);
+  }
+
+  for (const node of nodes) {
+    try {
+      updateNode(node);
+    } catch (error) {
+      console.warn("[TriggerAuto] updateNode failed", error);
+    }
   }
 }
 
@@ -521,13 +596,24 @@ app.registerExtension({
         this.size[1] = Math.max(this.size[1], this.computeSize()[1]);
         this.setDirtyCanvas(true, true);
       }
+      window.__triggerAutoNodes = window.__triggerAutoNodes || new Set();
+      window.__triggerAutoNodes.add(this);
+      try {
+        updateNode(this);
+      } catch (error) {
+        console.warn("[TriggerAuto] initial update failed", error);
+      }
       updateAll();
       return result;
     };
   },
   async setup() {
     await getPresets();
-    updateAll();
+    try {
+      await updateAll();
+    } catch (error) {
+      console.warn("[TriggerAuto] initial updateAll failed", error);
+    }
     if (window.__triggerAutoTimer) clearInterval(window.__triggerAutoTimer);
     window.__triggerAutoTimer = setInterval(updateAll, 500);
   },

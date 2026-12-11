@@ -1,6 +1,6 @@
 # TriggerPreset 开发日志
 
-版本：0.9.0  
+版本：0.9.1  
 日期：2026-12-11  
 仓库：`HissMeow/comfyui-trigger-preset`（Public）  
 节点包：仓库**根目录**即节点包（`__init__.py` + `web/`），可直接被 ComfyUI 与 Manager 识别。
@@ -25,6 +25,7 @@
 - **每变体建议强度**：每条触发词可单独设建议强度；
 - **节点内选择提示词**：弹窗按 LoRA 勾选变体，写入节点覆盖；
 - **节点 UI 跟随 ComfyUI 语言**：标题、控件、按钮、说明支持中文 / English；
+- **0.9.1 修复**：子图扫描、多工作流隔离、bypass/mute 不计、子图重复计数、`widgets_values` 对象遍历；
 - **仓库结构已改成 Manager/Registry 可装**：根目录即节点包，新增 `pyproject.toml`；
 - **单元测试**：`tests/test_trigger_preset.py`，22 条，无需 ComfyUI 环境；
 - **README 双语重写**：安装三种方式、中文↔英文 UI 标签对照表。
@@ -48,6 +49,7 @@
 | 0.7.1 | 补充触发词输入框 placeholder 中文化：`extra_trigger` → `补充触发词（可选）` |
 | 0.8.0 | 编辑器新增「扫描并补充」：按本地 LoRA 自动生成条目骨架 |
 | 0.9.0 | 节点内「选择提示词」+ 新布局；节点 UI 跟随 ComfyUI 语言；每条触发词独立建议强度 |
+| 0.9.1 | 修复子图扫描、多工作流串台、bypass 误判、重复计数、对象遍历报错 |
 
 ---
 

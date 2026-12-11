@@ -12,7 +12,7 @@ import json
 import os
 import shutil
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 
 _BASE = os.path.dirname(os.path.abspath(__file__))
 _PRESETS_FILE = os.path.join(_BASE, "trigger_presets.json")
